@@ -52,13 +52,16 @@ public sealed class GardenAssistant(IGardenRepository gardens)
     public Task<IReadOnlyList<Guid>> AddGroundAsync(string owner, Guid gardenId, IReadOnlyList<GroundDraft> areas,
         CancellationToken ct = default) => ChangeAsync(owner, gardenId, garden => areas.Select(draft =>
     {
+        List<Point> points = [.. draft.Points.Select(p => At(p.X, p.Y))];
+        if (Annex.Find(draft.Type) is { } annex)
+            return new Item
+            {
+                Kind = ItemKind.Annex, Type = annex.Id, Name = annex.Name, Points = points, Suggested = true,
+                Elevation = annex.Elevation, Height = annex.Height,
+            };
         var surface = Surface.Choosable.FirstOrDefault(s => s.Id == draft.Type)
             ?? throw new DomainException($"Unbekannter Bodenbelag '{draft.Type}'.");
-        return new Item
-        {
-            Kind = ItemKind.Surface, Type = surface.Id, Name = surface.Name, Height = 0, Suggested = true,
-            Points = [.. draft.Points.Select(p => At(p.X, p.Y))],
-        };
+        return new Item { Kind = ItemKind.Surface, Type = surface.Id, Name = surface.Name, Height = 0, Suggested = true, Points = points };
     }), ct);
 
     public Task UpdatePlantAsync(string owner, Guid gardenId, Guid itemId, PlantDraft draft, CancellationToken ct = default) =>

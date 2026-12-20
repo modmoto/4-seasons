@@ -292,6 +292,47 @@ function furnishing(world, item, night) {
     }
 }
 
+// balcony, veranda, overhang and conservatory; open underneath where they start above the ground
+function annex(world, item, night) {
+    const top = Math.max(item.height, item.elevation + 0.2), pts = item.points;
+    const edges = pts.map((a, i) => [a, pts[(i + 1) % pts.length]]);
+    const post = (x, y, from, to, width, mat) => mesh(world, new THREE.BoxGeometry(width, to - from, width), mat, at(x, y, (from + to) / 2));
+    const rail = (a, b, up, thickness, mat) => {
+        const m = mesh(world, new THREE.BoxGeometry(Math.hypot(b.x - a.x, b.y - a.y), thickness, thickness), mat,
+            at((a.x + b.x) / 2, (a.y + b.y) / 2, up));
+        m.rotation.y = Math.atan2(b.y - a.y, b.x - a.x);
+    };
+    const wood = material('#6b4f36'), metal = material('#3c3f44');
+    if (item.type === 'balcony') {
+        area(world, pts, 0.18, material(item.color), item.elevation);
+        for (const [a, b] of edges) {
+            const length = Math.hypot(b.x - a.x, b.y - a.y);
+            rail(a, b, top, 0.07, metal);
+            for (let s = 0; s < length; s += 0.3)
+                post(a.x + (b.x - a.x) * s / length, a.y + (b.y - a.y) * s / length, item.elevation + 0.18, top, 0.025, metal);
+        }
+    } else if (item.type === 'veranda') {
+        area(world, pts, 0.15, material(item.color), item.elevation);
+        for (const [a, b] of edges) {
+            post(a.x, a.y, item.elevation, top, 0.12, wood);
+            rail(a, b, top, 0.12, wood);
+        }
+        area(world, pts, 0.1, material('#5e4a38'), top);
+    } else if (item.type === 'conservatory') {
+        const glass = material(item.color, { transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+        if (night) glass.emissive.set('#8a6a30');
+        area(world, pts, top - item.elevation, glass, item.elevation);
+        const frame = material('#f4f4ee');
+        for (const [a, b] of edges) {
+            const length = Math.hypot(b.x - a.x, b.y - a.y), parts = Math.max(1, Math.round(length / 1.2));
+            for (let i = 0; i < parts; i++)
+                post(a.x + (b.x - a.x) * i / parts, a.y + (b.y - a.y) * i / parts, item.elevation, top, 0.07, frame);
+            rail(a, b, top, 0.1, frame);
+            rail(a, b, item.elevation + 0.05, 0.1, frame);
+        }
+    } else area(world, pts, top - item.elevation, material(item.color), item.elevation); // overhang
+}
+
 function build(scene) {
     const world = new THREE.Group();
     const night = scene.night;
@@ -318,6 +359,7 @@ function build(scene) {
         else if (item.kind === 'Surface') area(world, item.points, 0, ground(item.type, item.color), 0.015 + Math.min(layer++, 40) * 0.001);
         else if (item.kind === 'Object') furnishing(world, item, night);
         else if (item.kind === 'Bed') bed(world, item);
+        else if (item.kind === 'Annex') annex(world, item, night);
         else if (item.kind === 'Plant') plant(world, item, item.points[0].x, item.points[0].y, item.size, item.height);
         else if (item.kind === 'Light') {
             const [p] = item.points;

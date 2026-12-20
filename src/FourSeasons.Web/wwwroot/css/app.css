@@ -219,3 +219,5 @@ p.tool-body { margin: 0; padding: .9rem; }
 .connect label { display: block; }
 .connect .row { margin: .15rem 0 .4rem; }
 .connect input { flex: 1; min-width: 0; border: 1px solid var(--line); }
+.item.Annex .area { fill-opacity: .9; stroke: #6b5a45; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.item.Annex.raised .area { fill-opacity: .55; stroke-dasharray: 6 4; }

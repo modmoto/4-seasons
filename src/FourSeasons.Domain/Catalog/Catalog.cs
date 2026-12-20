@@ -50,3 +50,17 @@ public sealed record Furnishing(string Id, string Name, double Width, double Dep
 
     public static Furnishing? Find(string? id) => All.FirstOrDefault(f => f.Id == id);
 }
+
+/// <summary>Parts built onto the house, drawn as areas; <paramref name="Height"/> is the upper edge.</summary>
+public sealed record Annex(string Id, string Name, double Elevation, double Height, string Color)
+{
+    public static readonly IReadOnlyList<Annex> All =
+    [
+        new("balcony", "Balkon", 2.7, 3.7, "#b0a69a"),
+        new("veranda", "Veranda", 0, 2.6, "#a8743f"),
+        new("overhang", "Überhang", 2.6, 5.5, "#e8ddc8"),
+        new("conservatory", "Wintergarten", 0, 2.7, "#bfe3ea"),
+    ];
+
+    public static Annex? Find(string? id) => All.FirstOrDefault(a => a.Id == id);
+}

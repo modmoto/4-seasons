@@ -43,6 +43,8 @@ internal sealed class GardenTools(Gardens gardens, CreateGarden create, GardenAs
         species = Species.All.Select(s => new { s.Id, s.Name, s.Latin, shape = s.Shape.ToString(), diameter = s.Size, s.Height }),
         objects = Furnishing.All.Select(f => new { f.Id, f.Name }),
         ground = Surface.Choosable.Select(s => new { s.Id, s.Name }),
+        // added with add_ground, too
+        houseParts = Annex.All.Select(a => new { a.Id, a.Name }),
     };
 
     [McpServerTool(Name = "create_garden"), Description("A new garden from a street address in Baden-Württemberg.")]
@@ -64,7 +66,8 @@ internal sealed class GardenTools(Gardens gardens, CreateGarden create, GardenAs
         Guarded(() => assistant.AddObjectsAsync(Owner(user), gardenId, objects, ct));
 
     [McpServerTool(Name = "add_ground"), Description(
-        "Adds paved, gravel and other areas as suggestions, each with at least three corners. Lawn is the ground anyway.")]
+        "Adds paved, gravel and other areas, or parts of the house (balcony, veranda, overhang, conservatory), as " +
+        "suggestions, each with at least three corners. Lawn is the ground anyway.")]
     public Task<IReadOnlyList<Guid>> AddGroundAsync(ClaimsPrincipal user, Guid gardenId, GroundDraft[] areas, CancellationToken ct) =>
         Guarded(() => assistant.AddGroundAsync(Owner(user), gardenId, areas, ct));
 

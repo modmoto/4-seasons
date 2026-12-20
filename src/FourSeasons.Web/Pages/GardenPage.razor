@@ -160,6 +160,10 @@ else
                         {
                             <label>Durchmesser (m) @Number(item.Size, 0.1, 15, v => item.Size = v)</label>
                         }
+                        @if (item.Kind == ItemKind.Annex)
+                        {
+                            <label>Unterkante (m) @Number(item.Elevation, 0, 15, v => item.Elevation = v)</label>
+                        }
                         @if (item.Kind is not (ItemKind.Bed or ItemKind.Surface))
                         {
                             <label>Höhe (m) @Number(item.Height, 0.1, 25, v => item.Height = v)</label>
@@ -262,6 +266,14 @@ else
                     }
                     else if (_category == "Objects" && !_before)
                     {
+                        <h3>Am Haus</h3>
+                        <div class="tiles">
+                            @foreach (var annex in Annex.All)
+                            {
+                                @Tile(ItemKind.Annex, annex.Id, annex.Name, $"background:{annex.Color}", "square")
+                            }
+                        </div>
+                        <h3>Im Garten</h3>
                         <div class="tiles">
                             @foreach (var furnishing in Furnishing.All)
                             {
@@ -665,6 +677,7 @@ else
         ItemKind.Building => "Gebäude",
         ItemKind.Garage => "Garage",
         ItemKind.Surface => "Boden",
+        ItemKind.Annex => "Am Haus",
         ItemKind.Bed => "Pflanzfläche",
         ItemKind.Plant => "Pflanze",
         ItemKind.Light => "Licht",
@@ -677,7 +690,7 @@ else
             <span class="swatch @shape" style="@style"></span>@name
         </button>;
 
-    private static bool IsArea((ItemKind Kind, string? Type) add) => add.Kind is ItemKind.Surface or ItemKind.Bed;
+    private static bool IsArea((ItemKind Kind, string? Type) add) => add.Kind is ItemKind.Surface or ItemKind.Bed or ItemKind.Annex;
 
     private Task ChooseCategoryAsync(string category)
     {
@@ -762,6 +775,7 @@ else
         item.Type = type;
         item.Color = null;
         if (item.Kind == ItemKind.Surface) item.Name = Surface.Find(type).Name;
+        else if (Annex.Find(type) is { } a) (item.Name, item.Elevation, item.Height) = (a.Name, a.Elevation, a.Height);
         else if (Furnishing.Find(type) is { } f) (item.Name, item.Size, item.Depth, item.Height) = (f.Name, f.Width, f.Depth, f.Height);
     }
 

@@ -17,7 +17,7 @@ public sealed record Scene(IReadOnlyList<Point> Boundary, IReadOnlyList<SceneIte
 
 public sealed record SceneItem(Guid Id, string Kind, string Name, IReadOnlyList<Point> Points, double Height,
     double Size, double Depth, double Rotation, string? Type, string? Shape, string? Leaf, string? Bloom, string? Color,
-    bool Round, bool Hidden, bool Suggested)
+    bool Round, bool Hidden, bool Suggested, double Elevation)
 {
     public static SceneItem Of(Item item, int month)
     {
@@ -28,12 +28,13 @@ public sealed record SceneItem(Guid Id, string Kind, string Name, IReadOnlyList<
         {
             ItemKind.Surface => Surface.Find(item.Type).Color,
             ItemKind.Object => item.Color ?? furnishing?.Color,
+            ItemKind.Annex => item.Color ?? Annex.Find(item.Type)?.Color,
             _ => item.Color,
         };
         return new(item.Id, item.Kind.ToString(), item.Name, item.Points, item.Height, item.Size, item.Depth,
             item.Rotation, item.Type, species?.Shape.ToString(), look?.Leaf,
             item.Kind == ItemKind.Light ? item.Color : look?.Bloom, color, furnishing?.Round ?? false,
-            look?.Hidden ?? false, item.Suggested);
+            look?.Hidden ?? false, item.Suggested, item.Elevation);
     }
 }
 

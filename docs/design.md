@@ -45,6 +45,7 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Zugang haben nur Premium-User (`premium-four-seasons`) und Admins (`admin-four-seasons`). Die Rollen vergibt der Identity Provider.
 - Login ist an. Jeder User sieht nur die eigenen Gärten und kann mehrere anlegen. `AUTH_OPEN=true` schaltet ihn ab (nur lokal nutzen).
 - Oberfläche: grünes Garten-Design. Plan mit Tool-Fenster rechts (Tools, Palette, Properties, Layers).
+- **Am Haus**: Balkon, Veranda, Überhang und Wintergarten sind gezeichnete Flächen mit Unterkante und Höhe.
 - **Gruppen**: Shift-Klick oder Shift-Rahmen wählt mehrere Dinge. Gruppierte Dinge verschiebt der User zusammen.
 - **Varianten**: Der User speichert den Plan unter einem Namen. Eine Variante ist das „Vorher“. Laden ersetzt den Plan.
 - Der Standardboden auf dem Grundstück ist Rasen. Er ist nicht wählbar.

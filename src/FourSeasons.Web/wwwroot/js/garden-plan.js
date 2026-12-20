@@ -6,7 +6,7 @@ const svg = (name, attributes, parent) => {
 };
 
 // back to front
-const order = ['Street', 'NeighbourBuilding', 'Surface', 'Bed', 'Garage', 'Building', 'House', 'Object', 'Plant', 'Light'];
+const order = ['Street', 'NeighbourBuilding', 'Surface', 'Bed', 'Garage', 'Building', 'House', 'Annex', 'Object', 'Plant', 'Light'];
 const locked = kind => kind === 'Street' || kind === 'NeighbourBuilding';
 const spot = kind => kind === 'Plant' || kind === 'Light' || kind === 'Object';
 // plants that grow as one dense mass when they cover an area
@@ -70,6 +70,11 @@ export function create(host, dotnet) {
             } else {
                 const shape = svg('polygon', { points: pointList(item.points), class: 'area' }, group);
                 if (item.kind === 'Surface') shape.style.fill = item.color;
+                if (item.kind === 'Annex') {
+                    shape.style.fill = item.color;
+                    // dashed: above the ground, the garden goes on underneath
+                    if (item.elevation > 0) group.classList.add('raised');
+                }
                 if (item.kind === 'Bed') {
                     if (woody(item.shape) && item.leaf) { shape.style.fill = item.leaf; shape.style.fillOpacity = 0.9; }
                     drawBed(item, group);

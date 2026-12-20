@@ -5,7 +5,7 @@ using FourSeasons.Domain.Common;
 namespace FourSeasons.Domain.Gardens;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ItemKind>))]
-public enum ItemKind { House, Building, Garage, Surface, Bed, Plant, Light, Object, NeighbourBuilding, Street }
+public enum ItemKind { House, Building, Garage, Surface, Bed, Plant, Light, Object, NeighbourBuilding, Street, Annex }
 
 /// <summary>Everything on or around the plot: an area (three or more points) or a single spot (plant, object, light).</summary>
 public sealed class Item
@@ -33,6 +33,9 @@ public sealed class Item
 
     /// <summary>Name of a species the catalogue does not know; <see cref="SpeciesId"/> then only gives the shape.</summary>
     public string? PlantName { get; set; }
+
+    /// <summary>Lower edge above the ground, for parts of the house one can walk under.</summary>
+    public double Elevation { get; set; }
 
     /// <summary>Own bloom months and colour, when the plant differs from its species.</summary>
     public List<int>? BloomMonths { get; set; }
