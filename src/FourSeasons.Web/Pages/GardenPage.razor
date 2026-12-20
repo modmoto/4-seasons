@@ -538,6 +538,7 @@ else
     {
         _undo.Push(JsonSerializer.Serialize(_garden, Json));
         change();
+        if (Selected is { } edited) edited.Detected = false; // corrected by hand: the next detection keeps it
         await DrawAsync();
         _ = SaveSoonAsync();
     }
