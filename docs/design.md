@@ -48,6 +48,9 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
   schwer für den Browser und zeigen weder Monat noch Blütenfarbe.
 - 3D-Rasen (`garden-3d-grass.js`): einzelne Halme auf dem Rasen, höher in der Blumenwiese; keine unter Belägen,
   Beeten, Gebäuden und festen Objekten. Ringsum stehen Bäume in Gruppen, damit der Garten nicht auf leerer Ebene steht.
+- 3D-Wind: Blätter und Halme wiegen sich (`garden-3d-wind.js`), höchstens 30 Bilder je Sekunde, nur bei sichtbarer
+  Ansicht, nicht bei `prefers-reduced-motion`. Gegen die Sonne scheinen Blätter durch. Ein langsames Gerät rendert mit
+  weniger Pixeln.
 - 3D-Möbel: glTF (CC0) für Klappstuhl, Klapptisch, Regentonne (`garden-3d-models.js`). Bank, Liege, Sonnenschirm,
   Kugelgrill und Pool sind aus Teilen gebaut (`garden-3d-things.js`). Fehlt ein Modell oder Foto, bleibt der Grundkörper.
 - 3D-Gebäude (`garden-3d-house.js`): Sockel, Dach mit Überstand, Traufe, Dachrinne und Fallrohr, Fenster mit Rahmen und

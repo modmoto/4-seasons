@@ -1,4 +1,5 @@
 import * as THREE from '../lib/three/three.module.js';
+import { wind } from './garden-3d-wind.js';
 
 const vertex = /* glsl */`
 varying vec2 vUv;
@@ -140,9 +141,10 @@ float distanceAt(vec2 uv) { return near * far / (far - texture2D(depth, uv).x * 
 void main() {
     float here = distanceAt(vUv), sum = 0.0, weights = 0.0;
     // smooths the grain without bleeding over edges
-    for (int x = -2; x < 2; x++)
-        for (int y = -2; y < 2; y++) {
-            vec2 uv = vUv + (vec2(x, y) + 0.5) * texel;
+    // four taps between texels: the linear filter averages sixteen
+    for (int x = 0; x < 2; x++)
+        for (int y = 0; y < 2; y++) {
+            vec2 uv = vUv + (vec2(x, y) * 2.0 - 1.0) * texel;
             float weight = 1.0 / (0.02 + abs(distanceAt(uv) - here) / here * 20.0);
             sum += texture2D(occlusion, uv).x * weight;
             weights += weight;
@@ -180,14 +182,15 @@ export function lighting(renderer, scene) {
 
     const uniform = value => ({ value });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 48, 24), new THREE.ShaderMaterial({
-        ...skyShader, side: THREE.BackSide, depthWrite: false,
+        ...skyShader, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth,
         uniforms: {
             zenith: uniform(new THREE.Color()), horizon: uniform(new THREE.Color()), earth: uniform(new THREE.Color()),
             sunColor: uniform(new THREE.Color()), cloudColor: uniform(new THREE.Color()), sunDirection: uniform(new THREE.Vector3()),
             hills: uniform(new THREE.Color()), clouds: uniform(0.5), stars: uniform(0), disc: uniform(1), moon: uniform(0)
         }
     }));
-    sky.renderOrder = -1;
+    // drawn after everything solid, so that only the open sky costs its clouds
+    sky.renderOrder = 1000;
     sky.frustumCulled = false;
     scene.add(sky);
     const skyAlone = new THREE.Scene();
@@ -276,6 +279,7 @@ export function lighting(renderer, scene) {
         },
         render(camera) {
             sky.position.copy(camera.position);
+            wind.sun.value.copy(sun.position).sub(sun.target.position).normalize().transformDirection(camera.matrixWorldInverse);
             renderer.setRenderTarget(picture);
             renderer.render(scene, camera);
             occlusion.uniforms.projection.value.copy(camera.projectionMatrix);

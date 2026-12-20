@@ -1,4 +1,5 @@
 import * as THREE from '../lib/three/three.module.js';
+import { sway } from './garden-3d-wind.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -245,18 +246,22 @@ export function planting(night) {
     const bins = new Map();
     const bin = (kind, color, picture = kind) => {
         const key = `${kind} ${color} ${picture}`;
-        if (!bins.has(key)) bins.set(key, { kind, color, picture, position: [], normal: [], uv: [], color3: [] });
+        if (!bins.has(key)) bins.set(key, { kind, color, picture, position: [], normal: [], uv: [], color3: [], sway: [] });
         return bins.get(key);
     };
-    const push = (b, p, n, uv, shade) => {
+    // ground and height of the plant being built: the higher a leaf, the more it moves
+    let ground = 0, tall = 1;
+    const swing = p => clamp((p.y - ground) / tall, 0, 1);
+    const push = (b, p, n, uv, shade, moves = 0) => {
         b.position.push(p.x, p.y, p.z);
         b.normal.push(n.x, n.y, n.z);
         b.uv.push(uv[0], uv[1]);
         b.color3.push(shade, shade, shade * 0.96);
+        b.sway.push(moves);
     };
     // corners counter-clockwise; drawn from both sides with the same light
-    const quad = (b, corners, normals, uvs, shades) => {
-        for (const i of [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]) push(b, corners[i], normals[i], uvs[i], shades[i]);
+    const quad = (b, corners, normals, uvs, shades, moves = corners.map(swing)) => {
+        for (const i of [0, 1, 2, 0, 2, 3]) push(b, corners[i], normals[i], uvs[i], shades[i], moves[i]);
     };
     // uv of a cell of an atlas with columns x rows cells; v = 0 is the top of the picture
     const cell = (index, columns, rows) => (u, w) =>
@@ -271,7 +276,8 @@ export function planting(night) {
             const [a, va] = rows[r], [c, vc] = rows[r + 1];
             const corners = [a.clone().addScaledVector(side, -width / 2), a.clone().addScaledVector(side, width / 2),
                 c.clone().addScaledVector(side, width / 2), c.clone().addScaledVector(side, -width / 2)];
-            quad(b, corners, corners.map(() => normal), [uv(0, va), uv(1, va), uv(1, vc), uv(0, vc)], corners.map(light));
+            quad(b, corners, corners.map(() => normal), [uv(0, va), uv(1, va), uv(1, vc), uv(0, vc)], corners.map(light),
+                corners.map((p, i) => 0.3 * (1 - (i < 2 ? va : vc)) + 0.7 * swing(p)));
         }
     }
 
@@ -515,6 +521,7 @@ export function planting(night) {
     }
 
     function add(item, base, size, height, rnd) {
+        [ground, tall] = [base.y, Math.max(height, 0.4)];
         switch (item.shape) {
             case 'Tree': return tree(item, base, size, height, rnd);
             case 'Shrub': return shrub(item, base, size, height, rnd);
@@ -531,12 +538,14 @@ export function planting(night) {
         const tint = new THREE.Color(color), textured = kind !== 'blades';
         if (textured) tint.multiplyScalar(1 / GREY_LINEAR);
         // leaves and petals let some light through
-        const glow = night ? 0.004 : kind === 'flowers' ? 0.14 : 0.05;
+        const glow = night ? 0.004 : kind === 'flowers' ? 0.12 : 0.03;
         const map = !textured ? null : kind === 'twigs' || kind === 'singles' ? kit[kind][picture] : kit[kind];
-        return new THREE.MeshStandardMaterial({
+        const m = new THREE.MeshStandardMaterial({
             color: tint, map, roughness: 0.78, emissive: tint, emissiveMap: map, emissiveIntensity: glow, vertexColors: true,
-            alphaTest: textured ? 0.45 : 0, alphaToCoverage: textured
+            alphaTest: textured ? 0.45 : 0, alphaToCoverage: textured, side: THREE.DoubleSide
         });
+        sway(m, kind === 'twigs' ? 0.06 : 0.04, night ? 0 : kind === 'needles' ? 0.25 : 0.7, true);
+        return m;
     }
 
     return {
@@ -545,7 +554,7 @@ export function planting(night) {
             for (const b of bins.values()) {
                 if (!b.position.length) continue;
                 const geometry = new THREE.BufferGeometry();
-                for (const [name, size, source] of [['position', 3, 'position'], ['normal', 3, 'normal'], ['uv', 2, 'uv'], ['color', 3, 'color3']])
+                for (const [name, size, source] of [['position', 3, 'position'], ['normal', 3, 'normal'], ['uv', 2, 'uv'], ['color', 3, 'color3'], ['sway', 1, 'sway']])
                     geometry.setAttribute(name, new THREE.Float32BufferAttribute(b[source], size));
                 parent.add(new THREE.Mesh(geometry, material(b)));
             }

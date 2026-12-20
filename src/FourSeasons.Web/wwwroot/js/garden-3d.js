@@ -6,6 +6,7 @@ import { loadModels, model } from './garden-3d-models.js';
 import { lawn, patches } from './garden-3d-grass.js';
 import { building } from './garden-3d-house.js';
 import { thing } from './garden-3d-things.js';
+import { wind } from './garden-3d-wind.js';
 
 const EYE = 1.6;
 // on a flat screen true measures look small, so the surroundings are enlarged
@@ -650,7 +651,7 @@ export function create(host) {
     camera.rotation.order = 'YXZ';
     const light = lighting(renderer, scene);
 
-    let world, changed = true, drawn, yaw = 0, pitch = -0.05, placed = false, running = false, frame, last = 0, drag;
+    let world, changed = true, drawn, blown = 0, slow = 0, yaw = 0, pitch = -0.05, placed = false, running = false, frame, last = 0, drag;
     const pressed = new Set();
     const keys = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight' };
 
@@ -719,12 +720,26 @@ export function create(host) {
             light.resize();
             changed = true;
         }
-        // nothing moves by itself, so a still view costs nothing
+        // only the wind moves by itself, at most 30 times a second
         const view = `${camera.position.x} ${camera.position.y} ${camera.position.z} ${yaw} ${pitch}`;
-        if (!changed && view === drawn) return;
+        const breeze = !wind.still && time - blown > 33;
+        if (!changed && !breeze && view === drawn) return;
+        if (breeze) {
+            blown = time;
+            wind.time.value = time / 1000;
+        }
         changed = false;
         drawn = view;
         light.render(camera);
+        // a slow device draws fewer pixels rather than stutter
+        if (step > 0.026 && step < 0.1) slow++;
+        else if (step < 0.02) slow = Math.max(0, slow - 1);
+        if (slow > 30 && renderer.getPixelRatio() > 0.75) {
+            slow = 0;
+            renderer.setPixelRatio(renderer.getPixelRatio() - 0.25);
+            renderer.setSize(width, height);
+            light.resize();
+        }
     }
 
     // stand at the street side of the plot and look into the garden

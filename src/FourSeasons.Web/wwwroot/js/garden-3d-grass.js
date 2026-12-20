@@ -1,4 +1,5 @@
 import * as THREE from '../lib/three/three.module.js';
+import { sway } from './garden-3d-wind.js';
 
 // blades for the whole lawn: enough to look soft from eye height, few enough for a tablet
 const MOST = 240000;
@@ -26,7 +27,7 @@ export function lawn(boundary, holes, meadows, color, height, rnd) {
     const cut = holes.map(points => ({ points, box: box(points) }));
     const tall = meadows.map(points => ({ points, box: box(points) }));
     const hit = (list, x, y) => list.some(({ points, box: [a, b, c, d] }) => x >= a && x <= c && y >= b && y <= d && inside(points, x, y));
-    const position = [], shade = [], normal = [];
+    const position = [], shade = [], normal = [], swing = [];
     for (let y = south; y < north; y += step)
         for (let x = west; x < east; x += step) {
             const px = x + rnd() * step, py = y + rnd() * step;
@@ -41,22 +42,19 @@ export function lawn(boundary, holes, meadows, color, height, rnd) {
             // the light falls as on the ground, a little towards where the blade leans
             const n = new THREE.Vector3(lean * 2, 1, lean2 * 2).normalize();
             for (let k = 0; k < 3; k++) normal.push(n.x, n.y, n.z);
+            swing.push(0, 0, meadow ? 3 : 1);
         }
     if (!position.length) return null;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
+    geometry.setAttribute('sway', new THREE.Float32BufferAttribute(swing, 1));
     geometry.userData.flat = true;
     const blades = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
         color, roughness: 0.85, vertexColors: true, side: THREE.DoubleSide
     }));
-    // both faces of a blade take the light as its front does
-    blades.material.onBeforeCompile = shader => {
-        shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
-            THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
-    };
-    blades.material.customProgramCacheKey = () => 'blades';
+    sway(blades.material, 0.025, 0, true);
     return blades;
 }
 
