@@ -44,7 +44,7 @@ internal sealed class GardenTools(Gardens gardens, CreateGarden create, GardenAs
         species = Species.BuiltIn
             .Concat(string.IsNullOrWhiteSpace(search)
                 ? []
-                : Species.All.Where(s => s.Info is { Offered: true } && s.Matches(search, null, null)).Take(50))
+                : Species.All.Where(s => s.Info is { Offered: true } && new PlantFilter { Text = search }.Matches(s, [])).Take(50))
             .Select(s => new { s.Id, s.Name, s.Latin, shape = s.Shape.ToString(), diameter = s.Size, s.Height }),
         objects = Furnishing.All.Select(f => new { f.Id, f.Name }),
         ground = Surface.Choosable.Select(s => new { s.Id, s.Name }),

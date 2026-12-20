@@ -81,6 +81,8 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Die Oberfläche ist deutsch.
 - Zielgerät ist der Desktop, höchstens ein Tablet. Das Handy ist egal.
 
+- **Pflanzen stöbern**: Im Pflanzenmenü gibt es Suche und Chips (Favoriten, Blüht jetzt, Pflegeleicht, Sonne). „Erweiterte Suche“ öffnet eine Vollbildseite mit Filtern für Höhe, Standort, Pflege, Farbe und Blütezeit. Mehrere Monate wählt man per Ziehen oder Umschalt-Klick; die Pflanze muss dann in allen gewählten Monaten blühen. Ein Klick auf eine Pflanze zeigt die Karte, mit Pfeilen (auch Pfeiltasten) blättert man durch die Treffer. Favoriten (`Garden.Favorites`) stehen oben und sind je Garten gespeichert. Die Filterlogik liegt in `Domain/Plants/PlantFilter`. Verworfen: Wisch-Modus („Inspiration“); das Blättern in der Detailansicht ersetzt ihn.
+
 ## Offene Punkte
 
 - Preise und Angebote: Das Mauk-Lexikon zeigt keine Preise, der Online-Shop verkauft nur Zwiebeln und Saatgut. Eine zweite Quelle mit Preisen ist offen (Pflanzen-Kölle liefert sie auf der Produktseite).

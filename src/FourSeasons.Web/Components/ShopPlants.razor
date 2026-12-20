@@ -1,6 +1,6 @@
 @using FourSeasons.Domain.Plants
 
-<h3>Sortiment von Mauk</h3>
+<h3>Sortiment</h3>
 @if (_offered.Count == 0)
 {
     <p class="muted">Noch nicht geladen. Der Abruf läuft jede Nacht.</p>
@@ -8,35 +8,35 @@
 else
 {
     <div class="shop-search">
-        <input type="search" @bind="_text" @bind:event="oninput" placeholder="Name suchen" aria-label="Name suchen" />
-        <select @bind="_sun" aria-label="Standort">
-            <option value="">Jeder Standort</option>
-            <option value="Sonnig">Sonnig</option>
-            <option value="Halbschattig">Halbschattig</option>
-            <option value="Schattig">Schattig</option>
-        </select>
-        <select @bind="_month" aria-label="Blütemonat">
-            <option value="0">Jeder Monat</option>
-            @for (var m = 1; m <= 12; m++)
-            {
-                <option value="@m">Blüht im @Month.Names[m - 1]</option>
-            }
-        </select>
-        <label class="row"><input type="checkbox" @bind="_coverOnly" /> Nur Bodendecker</label>
+        <input type="search" @bind="Filter.Text" @bind:event="oninput" placeholder="Pflanze suchen" aria-label="Pflanze suchen" />
+        <div class="chips">
+            <button type="button" class="chip @(Filter.FavoritesOnly ? "on" : "")" aria-pressed="@Filter.FavoritesOnly"
+                    @onclick="@(() => Filter.FavoritesOnly = !Filter.FavoritesOnly)">Favoriten</button>
+            <button type="button" class="chip @(BloomsNow ? "on" : "")" aria-pressed="@BloomsNow" @onclick="ToggleNow">Blüht jetzt</button>
+            <button type="button" class="chip @(Filter.EasyCare ? "on" : "")" aria-pressed="@Filter.EasyCare"
+                    @onclick="@(() => Filter.EasyCare = !Filter.EasyCare)">Pflegeleicht</button>
+            <button type="button" class="chip @(Filter.Sun.Contains("Sonnig") ? "on" : "")" aria-pressed="@Filter.Sun.Contains("Sonnig")"
+                    @onclick="@(() => PlantFilter.Toggle(Filter.Sun, "Sonnig"))">Sonne</button>
+        </div>
+        <button type="button" class="secondary" @onclick="OnOpenBrowser">Erweiterte Suche</button>
     </div>
     var found = Found;
-    <p class="muted small">@found.Count Pflanzen@(found.Count > Shown ? $", {Shown} gezeigt. Suche genauer." : "")</p>
+    <p class="muted small">@found.Count Pflanzen@(found.Count > Shown ? $", {Shown} gezeigt." : "")</p>
     <div class="tiles photos">
         @foreach (var species in found.Take(Shown))
         {
-            <button type="button" @key="species.Id" class="tile @(Selected == species.Id ? "on" : "")"
-                    aria-pressed="@(Selected == species.Id)" title="@species.Latin" @onclick="@(() => OnPick.InvokeAsync(species.Id))">
-                @if (species.Info?.Image is { } image)
-                {
-                    <img src="@image" alt="" loading="lazy" referrerpolicy="no-referrer" />
-                }
-                @species.Name
-            </button>
+            <div @key="species.Id" class="tile-wrap">
+                <button type="button" class="tile @(Selected == species.Id ? "on" : "")"
+                        aria-pressed="@(Selected == species.Id)" title="@species.Latin" @onclick="@(() => OnPick.InvokeAsync(species.Id))">
+                    @if (species.Info?.Image is { } image)
+                    {
+                        <img src="@image" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                    }
+                    @species.Name
+                </button>
+                <button type="button" class="star @(Favorites.Contains(species.Id) ? "on" : "")" aria-label="Favorit"
+                        aria-pressed="@Favorites.Contains(species.Id)" @onclick="@(() => OnToggleFavorite.InvokeAsync(species.Id))">★</button>
+            </div>
         }
     </div>
 }
@@ -44,17 +44,24 @@ else
 @code {
     private const int Shown = 60;
 
+    [Parameter, EditorRequired] public PlantFilter Filter { get; set; } = null!;
+    [Parameter] public IReadOnlyCollection<string> Favorites { get; set; } = [];
     [Parameter] public string? Selected { get; set; }
     [Parameter] public EventCallback<string> OnPick { get; set; }
+    [Parameter] public EventCallback<string> OnToggleFavorite { get; set; }
+    [Parameter] public EventCallback OnOpenBrowser { get; set; }
 
     private IReadOnlyList<Species> _offered = [];
-    private string _text = "";
-    private string _sun = "";
-    private int _month;
-    private bool _coverOnly;
+
+    private bool BloomsNow => Filter.Months.Count == 1 && Filter.Months.Contains(DateTime.Now.Month);
 
     protected override void OnParametersSet() => _offered = [.. Species.All.Where(s => s.Info is { Offered: true })];
 
-    private List<Species> Found => [.. _offered.Where(s => (!_coverOnly || s.Shape == PlantShape.GroundCover)
-        && s.Matches(_text, _sun, _month == 0 ? null : _month))];
+    private List<Species> Found => Filter.Apply(_offered, Favorites);
+
+    private void ToggleNow()
+    {
+        if (BloomsNow) Filter.Months.Clear();
+        else Filter.SelectMonths(DateTime.Now.Month, DateTime.Now.Month);
+    }
 }

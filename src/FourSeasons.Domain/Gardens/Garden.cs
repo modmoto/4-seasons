@@ -102,6 +102,7 @@ public sealed class Garden : IJsonOnDeserialized
     public const int MaxVariants = 20;
     public const int MaxItems = 2000;
     public const int MaxCorners = 500;
+    public const int MaxFavorites = 500;
 
     /// <summary>Counts the saves, so that nobody overwrites a change made elsewhere.</summary>
     public int Revision { get; set; }
@@ -119,6 +120,9 @@ public sealed class Garden : IJsonOnDeserialized
     public string Fence { get; set; } = "rail";
 
     public List<Variant> Variants { get; set; } = [];
+
+    /// <summary>Ids of the species the user places often; the palette shows them first.</summary>
+    public List<string> Favorites { get; set; } = [];
 
     /// <summary>The variant that shows the garden "before".</summary>
     public Guid? BeforeId { get; set; }
@@ -151,6 +155,11 @@ public sealed class Garden : IJsonOnDeserialized
         Fence = variant.Fence ?? Fence;
     }
 
+    public void ToggleFavorite(string speciesId)
+    {
+        if (!Favorites.Remove(speciesId)) Favorites.Add(speciesId);
+    }
+
     public void DeleteVariant(Guid id)
     {
         Variants.RemoveAll(v => v.Id == id);
@@ -172,6 +181,7 @@ public sealed class Garden : IJsonOnDeserialized
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) throw new DomainException("Der Garten braucht einen Namen.");
         if (Boundary.Count is < 3 or > MaxCorners) throw new DomainException("Das Grundstück braucht mindestens drei Ecken.");
         if (Catalog.Fence.All.All(f => f.Id != Fence)) throw new DomainException("Diese Zaunart gibt es nicht.");
+        if (Favorites.Count > MaxFavorites) throw new DomainException($"Höchstens {MaxFavorites} Favoriten sind möglich.");
         if (Variants.Count > MaxVariants) throw new DomainException($"Höchstens {MaxVariants} Varianten sind möglich.");
         if (Variants.Any(v => string.IsNullOrWhiteSpace(v.Name) || v.Name.Length > 60))
             throw new DomainException("Jede Variante braucht einen Namen mit höchstens 60 Zeichen.");

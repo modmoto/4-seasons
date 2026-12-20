@@ -1,0 +1,166 @@
+@using FourSeasons.Domain.Plants
+
+<div class="browser" role="dialog" aria-label="Erweiterte Suche" tabindex="-1" @ref="_root" @onkeydown="OnKey" @onmouseup="@(() => _dragging = false)">
+    <header>
+        <input type="search" @bind="Filter.Text" @bind:event="oninput" placeholder="Name, lateinischer Name" aria-label="Pflanze suchen" />
+        <button type="button" class="secondary" @onclick="Filter.Clear">Zurücksetzen</button>
+        <button type="button" @onclick="OnClose">Schließen</button>
+    </header>
+
+    <div class="months" aria-label="Blütezeit">
+        <span class="muted small">Blütezeit: ziehen oder mit Umschalttaste klicken</span>
+        <div class="month-bar" @onmouseleave="@(() => _dragging = false)">
+            @for (var m = 1; m <= 12; m++)
+            {
+                var month = m;
+                <button type="button" class="month @(Filter.Months.Contains(month) ? "on" : "")" aria-pressed="@Filter.Months.Contains(month)"
+                        @onmousedown="@(e => StartMonth(month, e))" @onmouseenter="@(() => ExtendMonth(month))"
+                        @onmousedown:preventDefault>@Month.Names[month - 1][..3]</button>
+            }
+        </div>
+    </div>
+
+    <div class="browser-body">
+        <aside>
+            <h3>Höhe</h3>
+            @Check("bis 40 cm", Filter.Heights.Contains(HeightClass.Low), () => PlantFilter.Toggle(Filter.Heights, HeightClass.Low))
+            @Check("40 bis 100 cm", Filter.Heights.Contains(HeightClass.Medium), () => PlantFilter.Toggle(Filter.Heights, HeightClass.Medium))
+            @Check("über 100 cm", Filter.Heights.Contains(HeightClass.Tall), () => PlantFilter.Toggle(Filter.Heights, HeightClass.Tall))
+            <h3>Standort</h3>
+            @foreach (var sun in new[] { "Sonnig", "Halbschattig", "Schattig" })
+            {
+                var value = sun;
+                @Check(value, Filter.Sun.Contains(value), () => PlantFilter.Toggle(Filter.Sun, value))
+            }
+            <h3>Pflege</h3>
+            @Check("pflegeleicht", Filter.EasyCare, () => Filter.EasyCare = !Filter.EasyCare)
+            @Check("nur Bodendecker", Filter.CoverOnly, () => Filter.CoverOnly = !Filter.CoverOnly)
+            @Check("nur Favoriten", Filter.FavoritesOnly, () => Filter.FavoritesOnly = !Filter.FavoritesOnly)
+            <h3>Farbe</h3>
+            <div class="colors">
+                @foreach (var (family, hex, label) in Families)
+                {
+                    var value = family;
+                    <button type="button" class="color @(Filter.Colors.Contains(value) ? "on" : "")" style="background:@hex" title="@label"
+                            aria-label="@label" aria-pressed="@Filter.Colors.Contains(value)"
+                            @onclick="@(() => PlantFilter.Toggle(Filter.Colors, value))"></button>
+                }
+            </div>
+        </aside>
+
+        <section>
+            @if (_open is { } species)
+            {
+                var at = _found.FindIndex(s => s.Id == species.Id);
+                <div class="detail-nav">
+                    <button type="button" class="secondary" @onclick="@(() => _open = null)">Zurück zur Liste</button>
+                    <button type="button" class="secondary" aria-label="Vorherige" disabled="@(at <= 0)" @onclick="@(() => Step(-1))">←</button>
+                    <span class="muted small">@(at + 1) von @_found.Count</span>
+                    <button type="button" class="secondary" aria-label="Nächste" disabled="@(at < 0 || at >= _found.Count - 1)" @onclick="@(() => Step(1))">→</button>
+                    <button type="button" class="star big @(Favorites.Contains(species.Id) ? "on" : "")" aria-label="Favorit"
+                            aria-pressed="@Favorites.Contains(species.Id)" @onclick="@(() => OnToggleFavorite.InvokeAsync(species.Id))">★</button>
+                    <button type="button" @onclick="@(() => OnPick.InvokeAsync(species.Id))">Platzieren</button>
+                </div>
+                <PlantCard Species="species" />
+            }
+            else
+            {
+                var found = _found;
+                <p class="muted small">@found.Count Pflanzen</p>
+                <div class="browse-grid">
+                    @foreach (var plant in found.Take(Shown))
+                    {
+                        <div @key="plant.Id" class="tile-wrap">
+                            <button type="button" class="card" @onclick="@(() => _open = plant)">
+                                @if (plant.Info?.Image is { } image)
+                                {
+                                    <img src="@image" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                                }
+                                <strong>@plant.Name</strong>
+                                <span class="muted small">@Summary(plant)</span>
+                            </button>
+                            <button type="button" class="star @(Favorites.Contains(plant.Id) ? "on" : "")" aria-label="Favorit"
+                                    aria-pressed="@Favorites.Contains(plant.Id)" @onclick="@(() => OnToggleFavorite.InvokeAsync(plant.Id))">★</button>
+                        </div>
+                    }
+                </div>
+                @if (found.Count > Shown)
+                {
+                    <p class="muted small">@Shown gezeigt. Grenze die Suche weiter ein.</p>
+                }
+            }
+        </section>
+    </div>
+</div>
+
+@code {
+    private const int Shown = 120;
+
+    private static readonly (ColorFamily Family, string Hex, string Label)[] Families =
+    [
+        (ColorFamily.White, "#ffffff", "Weiß"), (ColorFamily.Yellow, "#ffd91a", "Gelb"), (ColorFamily.Orange, "#ff8c1a", "Orange"),
+        (ColorFamily.Red, "#d62b35", "Rot"), (ColorFamily.Pink, "#f08cb4", "Rosa"), (ColorFamily.Violet, "#8a54c4", "Violett"),
+        (ColorFamily.Blue, "#5b7fd9", "Blau"),
+    ];
+
+    [Parameter, EditorRequired] public PlantFilter Filter { get; set; } = null!;
+    [Parameter] public IReadOnlyCollection<string> Favorites { get; set; } = [];
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+    [Parameter] public EventCallback<string> OnToggleFavorite { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ElementReference _root;
+    private IReadOnlyList<Species> _offered = [];
+    private List<Species> _found => Filter.Apply(_offered, Favorites);
+    private Species? _open;
+    private int _anchor;
+    private bool _dragging;
+
+    protected override void OnParametersSet()
+    {
+        _offered = [.. Species.All.Where(s => s.Info is { Offered: true })];
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await _root.FocusAsync();
+    }
+
+    private RenderFragment Check(string label, bool on, Action toggle) =>
+        @<label class="check"><input type="checkbox" checked="@on" @onchange="@(() => toggle())" /> @label</label>;
+
+    private void StartMonth(int month, MouseEventArgs e)
+    {
+        if (e.ShiftKey && _anchor > 0) { Filter.SelectMonths(_anchor, month); return; }
+        _anchor = month;
+        _dragging = true;
+        if (Filter.Months.Count == 1 && Filter.Months.Contains(month)) Filter.Months.Clear();
+        else Filter.SelectMonths(month, month);
+    }
+
+    private void ExtendMonth(int month)
+    {
+        if (_dragging) Filter.SelectMonths(_anchor, month);
+    }
+
+    private void Step(int by)
+    {
+        var at = _found.FindIndex(s => s.Id == _open?.Id);
+        if (at >= 0 && at + by >= 0 && at + by < _found.Count) _open = _found[at + by];
+    }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (_open is null) return;
+        if (e.Key == "ArrowRight") Step(1);
+        else if (e.Key == "ArrowLeft") Step(-1);
+        else if (e.Key == "Escape") _open = null;
+    }
+
+    private static string Summary(Species species)
+    {
+        var months = species.BloomMonths;
+        var bloom = months.Length == 0 ? "" : months.Length == 1 ? Month.Names[months[0] - 1] : $"{Month.Names[months[0] - 1][..3]}–{Month.Names[months[^1] - 1][..3]}";
+        return $"{(int)Math.Round(species.Height * 100)} cm{(bloom == "" ? "" : " · " + bloom)}";
+    }
+}

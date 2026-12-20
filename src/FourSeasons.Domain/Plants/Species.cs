@@ -93,14 +93,6 @@ public sealed record Species(string Id, string Name, string Latin, PlantShape Sh
     public string HornbachSearch =>
         "https://www.hornbach.de/s/" + Uri.EscapeDataString(Latin is "" or "unbestimmt" ? Name : Latin);
 
-    /// <summary>Whether an imported plant fits the search of the palette; null means any.</summary>
-    public bool Matches(string? text, string? sun, int? month) =>
-        (string.IsNullOrWhiteSpace(text)
-            || Name.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase)
-            || Latin.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase))
-        && (string.IsNullOrEmpty(sun) || Info?.Sun.Contains(sun) == true)
-        && (month is not { } m || BloomMonths.Contains(m));
-
     private sealed class Catalogue(IReadOnlyList<Species> all)
     {
         public IReadOnlyList<Species> All { get; } = all;

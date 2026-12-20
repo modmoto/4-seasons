@@ -260,3 +260,37 @@ p.tool-body { margin: 0; padding: .9rem; }
 .opening.sliding, .opening.front { stroke: #16a3a3; }
 .opening.chosen { stroke: #e8890c; stroke-width: 9px; }
 .openings { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+.chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.chip { min-height: 1.8rem; padding: 0 .7rem; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--fg); font-size: .75rem; font-weight: 500; }
+.chip.on { background: var(--leaf-soft); border-color: var(--leaf); color: var(--leaf-dark); }
+button.secondary { background: #fff; color: var(--leaf-dark); border: 1px solid var(--line); }
+.tile-wrap { position: relative; display: flex; flex-direction: column; }
+.tile-wrap > .tile, .tile-wrap > .card { flex: 1; }
+.star { position: absolute; top: .15rem; right: .15rem; min-height: 0; width: 1.6rem; height: 1.6rem; padding: 0; border-radius: 50%; background: rgb(255 255 255 / .85); color: #b9b39a; font-size: 1rem; line-height: 1; }
+.star.on { color: var(--sun); }
+.star.big { position: static; width: 2.4rem; height: 2.4rem; border: 1px solid var(--line); }
+.browser { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: .6rem; padding: 1rem; background: var(--bg); overflow: hidden; outline: none; }
+.browser header { display: flex; gap: .5rem; }
+.browser header input { max-width: 28rem; }
+.months { display: grid; gap: .25rem; }
+.month-bar { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; user-select: none; }
+.month { min-height: 2rem; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--fg); font-size: .8rem; font-weight: 500; }
+.month.on { background: var(--leaf); border-color: var(--leaf); color: #fff; }
+.browser-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 12rem 1fr; gap: 1rem; }
+.browser aside, .browser section { overflow-y: auto; overscroll-behavior: contain; }
+.browser aside h3 { font-size: .9rem; margin: .8rem 0 .3rem; color: var(--leaf-dark); }
+.browser aside h3:first-child { margin-top: 0; }
+.check { display: flex; align-items: center; gap: .4rem; font-size: .85rem; padding: .15rem 0; }
+.check input { flex: none; width: 1.1rem; min-height: 0; height: 1.1rem; }
+.colors { display: flex; flex-wrap: wrap; gap: .35rem; }
+.color { min-height: 0; width: 1.7rem; height: 1.7rem; padding: 0; border-radius: 50%; border: 1px solid rgb(0 0 0 / .25); }
+.color.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--leaf); }
+.browse-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .5rem; }
+.browse-grid .card { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; padding: .4rem; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--fg); font-size: .8rem; }
+.browse-grid .card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+.detail-nav { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.browser .plant-card { max-width: 34rem; font-size: .9rem; }
+.browser .plant-card img { max-height: 22rem; object-fit: cover; }
+.browse-grid .card strong { font-weight: 600; }
+.browse-grid .card span { font-weight: 400; }

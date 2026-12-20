@@ -4,14 +4,41 @@
     {
       "name": "four-seasons",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "src/FourSeasons.Adapters.Rest", "--launch-profile", "http"],
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "src/FourSeasons.Adapters.Rest",
+        "--launch-profile",
+        "http"
+      ],
       "port": 5100
     },
     {
       "name": "four-seasons-sync",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "src/FourSeasons.Adapters.Sync", "--launch-profile", "http"],
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "src/FourSeasons.Adapters.Sync",
+        "--launch-profile",
+        "http"
+      ],
       "port": 5101
+    },
+    {
+      "name": "four-seasons-uitest",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "Auth__Open=true",
+        "Mongo__Database=fourseasons_uitest",
+        "dotnet",
+        "run",
+        "--project",
+        "src/FourSeasons.Adapters.Rest",
+        "--launch-profile",
+        "http"
+      ],
+      "port": 5100
     }
   ]
 }

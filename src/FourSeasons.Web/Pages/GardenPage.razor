@@ -4,6 +4,7 @@
 @inject NavigationManager Nav
 @using FourSeasons.Domain.Care
 @using FourSeasons.Domain.Ideas
+@using FourSeasons.Domain.Plants
 @implements IAsyncDisposable
 @using System.Globalization
 @using System.Text.Json
@@ -319,7 +320,9 @@ else
                         {
                             <PlantCard Species="shown" />
                         }
-                        <ShopPlants Selected="@_add?.Type" OnPick="@(id => PickAsync(_asBed ? ItemKind.Bed : ItemKind.Plant, id))" />
+                        <ShopPlants Filter="_filter" Favorites="_garden!.Favorites" Selected="@_add?.Type"
+                                    OnPick="@(id => PickAsync(_asBed ? ItemKind.Bed : ItemKind.Plant, id))"
+                                    OnToggleFavorite="ToggleFavoriteAsync" OnOpenBrowser="@(() => _browsing = true)" />
                         @foreach (var group in Species.BuiltIn.GroupBy(s => s.Shape))
                         {
                             <h3>@ShapeName(group.Key)</h3>
@@ -485,6 +488,12 @@ else
             <p class="muted small">Grundstück @_garden.SquareMetres.ToString("0") m² · Luftbild und Kataster © LGL, www.lgl-bw.de (dl-de/by-2-0) · Adresssuche © OpenStreetMap-Mitwirkende</p>
         </section>
     </div>
+}
+
+@if (_browsing && _garden is not null)
+{
+    <PlantBrowser Filter="_filter" Favorites="_garden.Favorites" OnPick="PickFromBrowserAsync"
+                  OnToggleFavorite="ToggleFavoriteAsync" OnClose="@(() => _browsing = false)" />
 }
 
 @code {
@@ -861,6 +870,21 @@ else
         _category = category;
         _selection = [];
         return StopAddAsync();
+    }
+
+    private readonly PlantFilter _filter = new();
+    private bool _browsing;
+
+    private Task ToggleFavoriteAsync(string speciesId)
+    {
+        _garden!.ToggleFavorite(speciesId);
+        return SaveSoonAsync();
+    }
+
+    private async Task PickFromBrowserAsync(string speciesId)
+    {
+        _browsing = false;
+        await PickAsync(_asBed ? ItemKind.Bed : ItemKind.Plant, speciesId);
     }
 
     private Task PickAsync(ItemKind kind, string? type)
