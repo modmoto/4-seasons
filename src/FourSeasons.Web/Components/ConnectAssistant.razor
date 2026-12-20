@@ -15,7 +15,7 @@
                 <li>Öffne <a href="https://claude.ai/settings/connectors" target="_blank" rel="noopener">Settings → Connectors</a>.</li>
                 <li>Klicke <b>Add custom connector</b>.</li>
                 <li>Trage die Server-Adresse ein.</li>
-                <li>Trage unter <b>Advanced settings</b> die Client ID ein. Lass das Secret leer.</li>
+                <li>Trage keine Client ID ein. Bei <b>OAuth client</b> bleibt die automatische Auswahl.</li>
                 <li>Klicke <b>Add</b>, dann <b>Connect</b>.</li>
             }
             else
@@ -23,7 +23,7 @@
                 <li>Öffne <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">ChatGPT Plugins</a>.</li>
                 <li>Klicke <b>+</b>, dann <b>Add custom MCP server</b>.</li>
                 <li>Trage die Server-Adresse ein.</li>
-                <li>Wähle OAuth und trage die Client ID ein. Lass das Secret leer.</li>
+                <li>Wähle <b>OAuth</b>. Trage keine Client ID ein.</li>
                 <li>Klicke <b>Create as a plugin</b>.</li>
             }
             <li>Melde dich an und klicke <b>Allow</b>.</li>
@@ -49,7 +49,6 @@
     private (string Label, string Value)[] Values =>
     [
         ("Server-Adresse", Nav.BaseUri + "mcp"),
-        ("Client ID", "four-seasons-ai"),
         ("Startsatz", "Ich schicke dir Fotos aus meinem Garten. Erkenne die Pflanzen, lege sie in meinem FourSeasons-Garten an und setze ihre Pflege."),
     ];
 
