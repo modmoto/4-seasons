@@ -281,27 +281,34 @@ export function planting(night) {
         }
     }
 
-    function stick(from, to, thick, thin, sides = thick > 0.05 ? 8 : 5) {
-        const b = bin('bark', ''), along = to.clone().sub(from), length = along.length();
-        along.normalize();
-        const a = new THREE.Vector3().crossVectors(along, Math.abs(along.y) < 0.9 ? UP : v(1, 0, 0)).normalize();
-        const c = new THREE.Vector3().crossVectors(along, a);
-        const around = i => a.clone().multiplyScalar(Math.cos(i / sides * Math.PI * 2)).addScaledVector(c, Math.sin(i / sides * Math.PI * 2));
-        for (let i = 0; i < sides; i++) {
-            const m = around(i), n = around(i + 1);
-            const u = i / sides * thick * 6, w = (i + 1) / sides * thick * 6;
-            const corners = [from.clone().addScaledVector(m, thick), from.clone().addScaledVector(n, thick),
-                to.clone().addScaledVector(n, thin), to.clone().addScaledVector(m, thin)];
-            const uvs = [[u, 0], [w, 0], [w, length], [u, length]], normals = [m, n, n, m];
-            for (const k of [0, 1, 2, 0, 2, 3]) push(b, corners[k], normals[k], uvs[k], 1);
-        }
+    // one tube through all points, so that there is no gap where it bends or gets thinner
+    function limb(points, radii, sides = radii[0] > 0.05 ? 8 : 5) {
+        const b = bin('bark', '');
+        let a = null, run = 0;
+        const rings = points.map((point, k) => {
+            const along = points[Math.min(k + 1, points.length - 1)].clone().sub(points[Math.max(k - 1, 0)]).normalize();
+            a ??= new THREE.Vector3().crossVectors(along, Math.abs(along.y) < 0.9 ? UP : v(1, 0, 0)).normalize();
+            a.addScaledVector(along, -a.dot(along)).normalize();
+            const c = new THREE.Vector3().crossVectors(along, a);
+            if (k) run += point.distanceTo(points[k - 1]);
+            return Array.from({ length: sides + 1 }, (_, i) => {
+                const t = i / sides * Math.PI * 2, n = a.clone().multiplyScalar(Math.cos(t)).addScaledVector(c, Math.sin(t));
+                return [point.clone().addScaledVector(n, radii[k]), n, [i / sides * radii[0] * 6, run]];
+            });
+        });
+        for (let k = 0; k < rings.length - 1; k++)
+            for (let i = 0; i < sides; i++) {
+                const corners = [rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i]];
+                for (const j of [0, 1, 2, 0, 2, 3]) push(b, corners[j][0], corners[j][1], corners[j][2], 1);
+            }
     }
+
+    const stick = (from, to, thick, thin, sides) => limb([from, to], [thick, thin], sides);
 
     // a bent limb that forks into thinner ones
     function branch(from, to, thick, forks, rnd, spread = 1.4) {
         const bend = from.clone().lerp(to, 0.5).add(v(rnd() - 0.5, rnd() - 0.3, rnd() - 0.5).multiplyScalar(from.distanceTo(to) * 0.22));
-        stick(from, bend, thick, thick * 0.78);
-        stick(bend, to, thick * 0.78, thick * 0.5);
+        limb([from, bend, to], [thick, thick * 0.78, thick * 0.5]);
         if (!forks) return;
         const reach = from.distanceTo(to) * 0.6;
         for (let i = 0; i < 3; i++) {
@@ -364,9 +371,8 @@ export function planting(night) {
         const radius = size / 2, tall = clamp(height * 0.36, 0.6, radius * 1.05);
         const centre = up(height - tall), thick = size * 0.035 + 0.035;
         const fork = up(Math.max(height - tall * 1.8, height * 0.28)).add(v((rnd() - 0.5) * size * 0.06, 0, (rnd() - 0.5) * size * 0.06));
-        stick(base, base.clone().lerp(fork, 0.5), thick * 1.35, thick * 1.1);
-        stick(base.clone().lerp(fork, 0.5), fork, thick * 1.1, thick);
-        stick(fork, centre.clone().lerp(up(height), 0.3), thick * 0.8, thick * 0.3);
+        limb([base, base.clone().lerp(fork, 0.08), base.clone().lerp(fork, 0.5), fork, centre.clone().lerp(up(height), 0.3)],
+            [thick * 1.7, thick * 1.3, thick * 1.1, thick * 0.95, thick * 0.3], 10);
         const bare = !item.leaf, detail = item.detail ?? 1;
         const lobes = clamp(Math.round(size * 1.6), 4, 9);
         const leaves = item.leaf && bin('twigs', item.leaf, pick(item, 'Tree'));

@@ -419,15 +419,6 @@ function furnishing(world, item, night) {
             legs(h - 0.05, dark);
             box(main, 0, h - 0.05, 0, w, 0.05, d);
             break;
-        case 'lounger':
-            legs(h * 0.5, wood);
-            box(main, 0, h * 0.5, d * 0.1, w, 0.12, d * 0.8);
-            box(main, 0, h * 0.5, -d * 0.36, w, 0.12, d * 0.3).rotation.x = 0.7;
-            break;
-        case 'parasol':
-            tube(dark, 0, 0, 0, 0.04, h);
-            mesh(group, shared.cone, main, v(0, h - 0.45, 0), v(w / 2, 0.45, d / 2));
-            break;
         case 'barbecue':
             legs(h * 0.7, dark);
             box(main, 0, h * 0.7, 0, w, h * 0.3, d);
@@ -444,13 +435,6 @@ function furnishing(world, item, night) {
             if (!glass) box(wood, 0, 0, d / 2 + 0.01, 0.8, h * 0.65, 0.04);
             break;
         }
-        case 'fountain':
-            drum(main, w / 2, 0.35);
-            drum(material('#4f9fd0'), w / 2 - 0.1, 0.02, 0.35);
-            tube(main, 0, 0.35, 0, 0.08, h - 0.45);
-            drum(main, w / 5, 0.08, h - 0.15);
-            flowers(group, '#cfeaff', 40, random(7), v(0, h - 0.1, 0), w / 5, 1.2, 0.025);
-            break;
         case 'raised-bed': case 'sandbox':
             box(boards, 0, 0, 0, w, h, d);
             box(item.type === 'sandbox' ? skinned('#eedfae', 'sand') : skinned('#5e432f', 'soil'), 0, h, 0, w - 0.14, 0.02, d - 0.14);
