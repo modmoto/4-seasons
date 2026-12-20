@@ -220,3 +220,6 @@ p.tool-body { margin: 0; padding: .9rem; }
 .item.Annex .area { fill-opacity: .9; stroke: #6b5a45; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .item.Annex.raised .area { fill-opacity: .55; stroke-dasharray: 6 4; }
 .connect { margin-top: .5rem; }
+.calendar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.calendar-head h2 { margin-right: auto; }
+.year .tasks { min-height: 1.2em; font-size: .7rem; font-weight: 700; color: #b0561f; }

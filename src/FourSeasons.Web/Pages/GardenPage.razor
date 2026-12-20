@@ -343,60 +343,77 @@ else
 
         <section class="season">
             <div class="panel">
-                <h2>Blüte im @MonthName(_month)</h2>
-                @if (Blooming.Count == 0)
-                {
-                    <p class="muted">Nichts blüht.</p>
-                }
-                else
-                {
-                    <ul class="chips">
-                        @foreach (var (species, color, count) in Blooming)
-                        {
-                            <li><span class="dot" style="background:@color"></span>@species.Name @(count > 1 ? $"×{count}" : "")</li>
-                        }
-                    </ul>
-                }
-                <div class="year" aria-label="Blühende Arten je Monat">
+                <div class="calendar-head">
+                    <h2>Kalender: @MonthName(_month)</h2>
+                    <label class="row"><input type="checkbox" @bind="_showBloom" /> Blüte</label>
+                    <label class="row"><input type="checkbox" @bind="_showTasks" /> Aufgaben</label>
+                </div>
+                <div class="year" aria-label="Blüte und Aufgaben je Monat">
                     @for (var m = 1; m <= 12; m++)
                     {
                         var month = m;
                         var colors = Planted.Where(p => p.Species.In(month, p.Item.BloomMonths, p.Item.Color).Bloom is not null)
                             .Select(p => p.Item.Color ?? p.Species.BloomColor).Distinct().Take(8).ToList();
+                        var tasks = Care.Count(e => e.Month == month);
                         <button type="button" class="@(month == _month ? "current" : "")" @onclick="@(() => SetMonthAsync(month))">
-                            <span class="stack">@foreach (var color in colors) {<i style="background:@color"></i>}</span>
+                            @if (_showBloom)
+                            {
+                                <span class="stack">@foreach (var color in colors) {<i style="background:@color"></i>}</span>
+                            }
                             @MonthName(month)[..1]
+                            @if (_showTasks)
+                            {
+                                <span class="tasks">@(tasks > 0 ? tasks : "")</span>
+                            }
                         </button>
                     }
                 </div>
-            </div>
-            <div class="panel">
-                <h2>Pflege im @MonthName(_month)</h2>
-                @if (Care.All(e => e.Month != _month))
+                @if (_showBloom)
                 {
-                    <p class="muted">Nichts zu tun.</p>
+                    <h3>Blüte</h3>
+                    @if (Blooming.Count == 0)
+                    {
+                        <p class="muted">Nichts blüht.</p>
+                    }
+                    else
+                    {
+                        <ul class="chips">
+                            @foreach (var (species, color, count) in Blooming)
+                            {
+                                <li><span class="dot" style="background:@color"></span>@species.Name @(count > 1 ? $"×{count}" : "")</li>
+                            }
+                        </ul>
+                    }
                 }
-                else
+                @if (_showTasks)
                 {
-                    <ul class="care">
-                        @foreach (var entry in Care.Where(e => e.Month == _month))
-                        {
-                            <li><strong>@entry.Day.</strong> @entry.Title @(entry.Plants > 1 ? $"×{entry.Plants}" : "")</li>
-                        }
-                    </ul>
-                }
-                <button type="button" class="secondary" @onclick="@(() => CalendarAsync(false))">Kalender abonnieren</button>
-                @if (_calendar is not null)
-                {
-                    <div class="row">
-                        <input readonly value="@_calendar" aria-label="Kalender-Adresse" />
-                        <button type="button" @onclick="CopyCalendarAsync">@(_copied ? "Kopiert" : "Kopieren")</button>
-                    </div>
-                    <p class="muted small">
-                        Google Calendar: <b>Other calendars → + → From URL</b>. Die Termine aktualisieren sich von selbst, bei Google oft erst nach Stunden.
-                        Apple Calendar: <b>File → New Calendar Subscription</b>. Die Adresse ist geheim: wer sie kennt, sieht deine Pflegetermine.
-                    </p>
-                    <button type="button" class="secondary" @onclick="@(() => CalendarAsync(true))">Neue Adresse erzeugen</button>
+                    <h3>Aufgaben</h3>
+                    @if (Care.All(e => e.Month != _month))
+                    {
+                        <p class="muted">Nichts zu tun.</p>
+                    }
+                    else
+                    {
+                        <ul class="care">
+                            @foreach (var entry in Care.Where(e => e.Month == _month))
+                            {
+                                <li><strong>@entry.Day.</strong> @entry.Title @(entry.Plants > 1 ? $"×{entry.Plants}" : "")</li>
+                            }
+                        </ul>
+                    }
+                    <button type="button" class="secondary" @onclick="@(() => CalendarAsync(false))">Kalender abonnieren</button>
+                    @if (_calendar is not null)
+                    {
+                        <div class="row">
+                            <input readonly value="@_calendar" aria-label="Kalender-Adresse" />
+                            <button type="button" @onclick="CopyCalendarAsync">@(_copied ? "Kopiert" : "Kopieren")</button>
+                        </div>
+                        <p class="muted small">
+                            Google Calendar: <b>Other calendars → + → From URL</b>. Die Termine aktualisieren sich von selbst, bei Google oft erst nach Stunden.
+                            Apple Calendar: <b>File → New Calendar Subscription</b>. Die Adresse ist geheim: wer sie kennt, sieht deine Pflegetermine.
+                        </p>
+                        <button type="button" class="secondary" @onclick="@(() => CalendarAsync(true))">Neue Adresse erzeugen</button>
+                    }
                 }
             </div>
             <p class="muted small">Grundstück @_garden.SquareMetres.ToString("0") m² · Luftbild und Kataster © LGL, www.lgl-bw.de (dl-de/by-2-0) · Adresssuche © OpenStreetMap-Mitwirkende</p>
@@ -422,6 +439,7 @@ else
     private string _category = Manage;
     private bool _asBed;
     private int _month = DateTime.Now.Month;
+    private bool _showBloom = true, _showTasks = true;
     private readonly SemaphoreSlim _save = new(1, 1);
     private bool _before, _detecting, _copied;
     private string? _calendar;

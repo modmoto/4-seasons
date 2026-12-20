@@ -48,6 +48,7 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - **Zaun**: eine Art je Garten (Holz, Bretter, Kreuzmuster, Metall) oder kein Zaun. Varianten speichern sie mit.
 - **Tore**: Metalltor, Flügeltor, Lattentür, Holztür und Tür mit Fenster sind Objekte, offen oder zu. Nah an der Grenze rasten sie ein, der Zaun lässt dort eine Lücke.
 - **Am Haus**: Balkon, Veranda, Überhang und Wintergarten sind gezeichnete Flächen mit Unterkante und Höhe.
+- **Kalender unten**: erst Blüte, dann Aufgaben, je ein Schalter, beide an.
 - **Gruppen**: Shift-Klick oder Shift-Rahmen wählt mehrere Dinge. Gruppierte Dinge verschiebt der User zusammen.
 - **Varianten**: Der User speichert den Plan unter einem Namen. Eine Variante ist das „Vorher“. Laden ersetzt den Plan.
 - Der Standardboden auf dem Grundstück ist Rasen. Er ist nicht wählbar.
