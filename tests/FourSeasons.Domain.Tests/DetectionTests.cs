@@ -19,12 +19,13 @@ public class DetectionTests
     }
 
     [Fact]
-    public void Finds_lawn_and_paving()
+    public void Finds_paving_and_leaves_lawn_as_the_ground()
     {
         var items = GroundDetector.Detect(HalfLawn(), [new(0, 0), new(10, 0), new(10, 10), new(0, 10)], []);
 
-        Assert.Equal(["lawn", "paving"], items.Select(i => i.Type).Order());
-        Assert.All(items, i => Assert.InRange(Polygon.Area(i.Points), 40, 60));
+        var paving = Assert.Single(items);
+        Assert.Equal("paving", paving.Type);
+        Assert.InRange(Polygon.Area(paving.Points), 40, 60);
     }
 
     [Fact]

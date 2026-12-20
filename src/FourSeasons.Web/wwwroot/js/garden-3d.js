@@ -156,9 +156,11 @@ function plant(parent, item, x, north, size, height) {
 function bed(parent, item) {
     area(parent, item.points, 0.06, material('#6d5139'), 0);
     if (!item.shape) return;
+    // shrubs keep their height and grow into each other, flowers stay low
+    const woody = item.shape === 'Shrub' || item.shape === 'Conifer';
     const xs = item.points.map(p => p.x), ys = item.points.map(p => p.y);
     const spread = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
-    const step = Math.max(0.55, Math.sqrt(spread / 80)), rnd = random(seedOf(item.id));
+    const step = Math.max(woody ? 0.7 : 0.55, Math.sqrt(spread / 80)), rnd = random(seedOf(item.id));
     const inside = (x, y) => item.points.reduce((c, a, i) => {
         const b = item.points[(i + 1) % item.points.length];
         return (a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ? !c : c;
@@ -166,7 +168,8 @@ function bed(parent, item) {
     for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step)
         for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step) {
             const px = x + (rnd() - 0.5) * step * 0.4, py = y + (rnd() - 0.5) * step * 0.4;
-            if (inside(px, py)) plant(parent, item, px, py, step, Math.min(item.height || 0.45, 0.6));
+            if (inside(px, py))
+                plant(parent, item, px, py, woody ? step * 1.5 : step, woody ? item.height || 1.2 : Math.min(item.height || 0.45, 0.6));
         }
 }
 
@@ -342,7 +345,7 @@ export function create(host) {
     renderer.domElement.tabIndex = 0;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 400);
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400); // a wider angle makes everything look small
     camera.rotation.order = 'YXZ';
     const sky = new THREE.HemisphereLight('#ffffff', '#556644', 1.6);
     const sun = new THREE.DirectionalLight('#fff2dd', 1.8);
@@ -385,9 +388,9 @@ export function create(host) {
         frame = requestAnimationFrame(tick);
         const step = Math.min((time - last) / 1000, 0.1);
         last = time;
-        const speed = 3 * step;
-        if (pressed.has('turnLeft')) yaw += 1.8 * step;
-        if (pressed.has('turnRight')) yaw -= 1.8 * step;
+        const speed = 1.4 * step; // metres per second, a stroll
+        if (pressed.has('turnLeft')) yaw += 1.4 * step;
+        if (pressed.has('turnRight')) yaw -= 1.4 * step;
         const ahead = (pressed.has('forward') ? 1 : 0) - (pressed.has('back') ? 1 : 0);
         const side = (pressed.has('right') ? 1 : 0) - (pressed.has('left') ? 1 : 0);
         camera.position.x += (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * speed;

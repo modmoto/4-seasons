@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using FourSeasons.Domain.Care;
 using FourSeasons.Domain.Common;
 
 namespace FourSeasons.Domain.Gardens;
@@ -34,14 +35,29 @@ public sealed class Item
     public List<int>? BloomMonths { get; set; }
     public string? Color { get; set; }
 
+    /// <summary>Own care tasks; null means those of the species.</summary>
+    public List<CareTask>? Care { get; set; }
+
     /// <summary>Suggested from the aerial photo; the next detection replaces these.</summary>
     public bool Detected { get; set; }
+
+    /// <summary>Turns a single plant into an area of the same size, whose corners can then be moved.</summary>
+    public void ToFreeform()
+    {
+        if (Kind != ItemKind.Plant || Points.Count != 1) return;
+        var (centre, radius) = (Points[0], Size / 2);
+        Points = [.. Enumerable.Range(0, 8).Select(i => new Point(
+            Math.Round(centre.X + radius * Math.Cos(i * Math.PI / 4), 2),
+            Math.Round(centre.Y + radius * Math.Sin(i * Math.PI / 4), 2)))];
+        Kind = ItemKind.Bed;
+    }
 
     public Item Copy()
     {
         var copy = (Item)MemberwiseClone();
         copy.Points = [.. Points];
         copy.BloomMonths = BloomMonths is null ? null : [.. BloomMonths];
+        copy.Care = Care is null ? null : [.. Care];
         return copy;
     }
 
@@ -84,6 +100,10 @@ public sealed class Garden
         foreach (var item in Items.Concat(Current ?? []))
             if (item.IsSpot ? item.Points.Count != 1 : item.Points.Count is < 3 or > MaxCorners)
                 throw new DomainException($"{item.Name} hat eine ungültige Form.");
+        foreach (var item in Items)
+            if (item.Care is { } care && (care.Count > CareTask.MaxPerItem || care.Any(t =>
+                    t.Month is < 1 or > 12 || t.Day is < 1 or > CareTask.MaxDay || t.Note?.Length > 100)))
+                throw new DomainException($"{item.Name} hat eine ungültige Pflegeaufgabe.");
     }
 
     public void ReplaceSurroundings(IEnumerable<Item> surroundings)

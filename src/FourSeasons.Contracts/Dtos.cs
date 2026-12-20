@@ -8,6 +8,11 @@ public sealed record LocationDto(double Latitude, double Longitude);
 
 public sealed record AddressDto(string Address);
 
+public sealed record CalendarLinkRequestDto(bool Renew);
+
+/// <summary>Path of the calendar below the app's address.</summary>
+public sealed record CalendarLinkDto(string Path);
+
 public sealed record ErrorDto(string Message);
 
 /// <summary><paramref name="Open"/>: the server needs no sign-in.</summary>

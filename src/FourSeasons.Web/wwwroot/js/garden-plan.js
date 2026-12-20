@@ -9,6 +9,8 @@ const svg = (name, attributes, parent) => {
 const order = ['Street', 'NeighbourBuilding', 'Surface', 'Bed', 'Garage', 'Building', 'House', 'Object', 'Plant', 'Light'];
 const locked = kind => kind === 'Street' || kind === 'NeighbourBuilding';
 const spot = kind => kind === 'Plant' || kind === 'Light' || kind === 'Object';
+// plants that grow as one dense mass when they cover an area
+const woody = shape => ['Shrub', 'Conifer', 'Climber', 'GroundCover'].includes(shape);
 const pointList = points => points.map(p => `${p.x},${-p.y}`).join(' ');
 
 const toSegment = (p, a, b) => {
@@ -68,7 +70,10 @@ export function create(host, dotnet) {
             } else {
                 const shape = svg('polygon', { points: pointList(item.points), class: 'area' }, group);
                 if (item.kind === 'Surface') shape.style.fill = item.color;
-                if (item.kind === 'Bed') drawBed(item, group);
+                if (item.kind === 'Bed') {
+                    if (woody(item.shape) && item.leaf) { shape.style.fill = item.leaf; shape.style.fillOpacity = 0.9; }
+                    drawBed(item, group);
+                }
             }
         }
         drawLengths(scene.boundary);

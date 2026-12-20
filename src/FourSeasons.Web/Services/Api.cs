@@ -40,6 +40,13 @@ public sealed class Api(HttpClient http)
         return (await response.Content.ReadFromJsonAsync<List<Item>>(), null);
     }
 
+    public async Task<string> CalendarPathAsync(bool renew)
+    {
+        var response = await http.PostAsJsonAsync("api/calendar/link", new CalendarLinkRequestDto(renew));
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<CalendarLinkDto>())!.Path;
+    }
+
     public async Task SaveGardenAsync(Garden garden) =>
         (await http.PutAsJsonAsync($"api/gardens/{garden.Id}", garden)).EnsureSuccessStatusCode();
 

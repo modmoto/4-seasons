@@ -18,6 +18,16 @@ internal static class Endpoints
 
         MapGardens(api.MapGroup("/gardens").RequireAuthorization(Auth.Member));
 
+        api.MapPost("/calendar/link", async (ClaimsPrincipal user, CalendarLinkRequestDto body, CalendarFeed feed, CancellationToken ct) =>
+                new CalendarLinkDto($"calendar/{await feed.LinkAsync(Owner(user), body.Renew, ct)}.ics"))
+            .RequireAuthorization(Auth.Member);
+
+        // calendar apps cannot sign in: the secret token in the address is the key
+        app.MapGet("/calendar/{token}.ics", async (string token, CalendarFeed feed, CancellationToken ct) =>
+            await feed.EntriesAsync(token, ct) is { } entries
+                ? Results.Text(Ics.Write(entries, DateTime.UtcNow), "text/calendar; charset=utf-8")
+                : Results.NotFound());
+
         api.MapGet("/me", (ClaimsPrincipal user) => new MeDto(user.Identity?.Name, user.IsInRole(Roles.Admin)))
             .RequireAuthorization();
 

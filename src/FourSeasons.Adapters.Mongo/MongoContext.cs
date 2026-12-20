@@ -19,9 +19,12 @@ internal sealed class MongoContext
     {
         var db = new MongoClient(options.ConnectionString).GetDatabase(options.Database);
         Gardens = db.GetCollection<GardenDoc>("gardens");
+        CalendarLinks = db.GetCollection<CalendarLinkDoc>("calendar_links");
     }
 
     public IMongoCollection<GardenDoc> Gardens { get; }
+
+    public IMongoCollection<CalendarLinkDoc> CalendarLinks { get; }
 
     public Task EnsureIndexesAsync() => Gardens.Indexes.CreateOneAsync(
         new CreateIndexModel<GardenDoc>(Builders<GardenDoc>.IndexKeys.Ascending(d => d.Owner)));

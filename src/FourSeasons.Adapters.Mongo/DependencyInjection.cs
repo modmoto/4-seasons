@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddSingleton(options);
         services.AddSingleton<MongoContext>();
         services.AddScoped<IGardenRepository, GardenRepository>();
+        services.AddScoped<ICalendarLinks, CalendarLinks>();
         return services;
     }
 

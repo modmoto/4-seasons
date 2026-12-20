@@ -52,9 +52,15 @@ public static class GroundDetector
         var surfaces = Regions(grid)
             .Where(r => r.Ground is not (Ground.Tree or Ground.Unknown) && r.Cells.Count * Cell * Cell >= MinSurface)
             .OrderByDescending(r => r.Cells.Count) // smaller areas lie on top of the ones around them
-            .Select(r => Surfaced(r.Ground, Simplify(Outline(r.Cells).Select(c => Corner(c.X, c.Y)).ToList(), 0.6)))
-            .Where(i => i.Points.Count is >= 3 and <= Garden.MaxCorners);
-        return [.. surfaces, .. items];
+            .Select(r => (r.Ground, Inside: Corner(r.Cells.First().X, r.Cells.First().Y) is var c
+                    ? new Point(c.X + Cell / 2, c.Y - Cell / 2) : default,
+                Item: Surfaced(r.Ground, Simplify(Outline(r.Cells).Select(p => Corner(p.X, p.Y)).ToList(), 0.6))))
+            .Where(s => s.Item.Points.Count is >= 3 and <= Garden.MaxCorners)
+            .ToList();
+        // lawn is the ground anyway; it is only listed where another surface would otherwise cover it
+        var needed = surfaces.Where(s => s.Ground != Ground.Lawn
+            || surfaces.Any(o => o.Ground != Ground.Lawn && Polygon.Contains(o.Item.Points, s.Inside)));
+        return [.. needed.Select(s => s.Item), .. items];
     }
 
     private static Ground Classify(AerialImage image, Point at)

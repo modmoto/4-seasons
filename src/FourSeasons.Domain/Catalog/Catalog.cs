@@ -18,6 +18,9 @@ public sealed record Surface(string Id, string Name, string Color)
         new("water", "Teich", "#4f8fc0"),
     ];
 
+    /// <summary>Lawn is what lies there anyway, so it is not offered.</summary>
+    public static IEnumerable<Surface> Choosable => All.Where(s => s.Id != "lawn");
+
     public static Surface Find(string? id) => All.FirstOrDefault(s => s.Id == id) ?? All[0];
 }
 

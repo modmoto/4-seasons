@@ -2,6 +2,7 @@
 @inject Api Api
 @inject IJSRuntime Js
 @inject NavigationManager Nav
+@using FourSeasons.Domain.Care
 @implements IAsyncDisposable
 @using System.Globalization
 @using System.Text.Json
@@ -106,7 +107,11 @@ else
                         {
                             <label>Material
                                 <select value="@item.Type" @onchange="@(e => EditAsync(() => SetType(item, (string)e.Value!)))">
-                                    @foreach (var surface in Surface.All)
+                        @if (item.Type == "lawn")
+                        {
+                            <option value="lawn">Rasen</option>
+                        }
+                                    @foreach (var surface in Surface.Choosable)
                                     {
                                         <option value="@surface.Id">@surface.Name</option>
                                     }
@@ -148,6 +153,49 @@ else
                                 }
                             </div>
                         }
+                        @if (item.Kind is ItemKind.Plant or ItemKind.Bed)
+                        {
+                            <h3>Pflege</h3>
+                            @for (var t = 0; t < CareCalendar.TasksOf(item).Count; t++)
+                            {
+                                var index = t;
+                                var task = CareCalendar.TasksOf(item)[index];
+                                <div class="task">
+                                    <select aria-label="Aufgabe" value="@task.Kind" @onchange="@(e => SetTaskAsync(item, index, task with { Kind = Enum.Parse<CareKind>((string)e.Value!), Note = null }))">
+                                        @foreach (var kind in Enum.GetValues<CareKind>())
+                                        {
+                                            <option value="@kind">@CareTask.NameOf(kind)</option>
+                                        }
+                                    </select>
+                                    <input type="number" min="1" max="@CareTask.MaxDay" value="@task.Day" aria-label="Tag"
+                                           @onchange="@(e => { if (int.TryParse((string)e.Value!, out var day)) _ = SetTaskAsync(item, index, task with { Day = Math.Clamp(day, 1, CareTask.MaxDay) }); })" />
+                                    <select aria-label="Monat" value="@task.Month" @onchange="@(e => SetTaskAsync(item, index, task with { Month = int.Parse((string)e.Value!) }))">
+                                        @for (var m = 1; m <= 12; m++)
+                                        {
+                                            <option value="@m">@MonthName(m)</option>
+                                        }
+                                    </select>
+                                    <button type="button" class="secondary" aria-label="Aufgabe entfernen" @onclick="@(() => RemoveTaskAsync(item, index))">×</button>
+                                    @if (task.Kind == CareKind.Other)
+                                    {
+                                        <input class="note" value="@task.Note" maxlength="100" placeholder="Was ist zu tun?" aria-label="Beschreibung"
+                                               @onchange="@(e => SetTaskAsync(item, index, task with { Note = (string)e.Value! }))" />
+                                    }
+                                </div>
+                            }
+                            <div class="row">
+                                <button type="button" class="secondary" disabled="@(CareCalendar.TasksOf(item).Count >= CareTask.MaxPerItem)"
+                                        @onclick="@(() => AddTaskAsync(item))">+ Aufgabe</button>
+                                @if (item.Care is not null)
+                                {
+                                    <button type="button" class="secondary" @onclick="@(() => EditAsync(() => item.Care = null))">Standard</button>
+                                }
+                            </div>
+                        }
+                        @if (item.Kind == ItemKind.Plant && Species.Find(item.SpeciesId) is { Shape: not PlantShape.Tree })
+                        {
+                            <button type="button" class="secondary freeform" @onclick="@(() => EditAsync(() => item.ToFreeform()))">Als Freiform bearbeiten</button>
+                        }
                         <div class="row">
                             @if (item.IsSpot)
                             {
@@ -172,7 +220,7 @@ else
                     else if (_category == "Ground")
                     {
                         <div class="tiles">
-                            @foreach (var surface in Surface.All)
+                            @foreach (var surface in Surface.Choosable)
                             {
                                 @Tile(ItemKind.Surface, surface.Id, surface.Name, $"background:{surface.Color}", "square")
                             }
@@ -182,7 +230,7 @@ else
                     {
                         <div class="segmented wide">
                             <button type="button" class="@Active(!_asBed)" @onclick="@(() => SetAsBedAsync(false))">Einzelpflanze</button>
-                            <button type="button" class="@Active(_asBed)" @onclick="@(() => SetAsBedAsync(true))">Fläche (Beet)</button>
+                            <button type="button" class="@Active(_asBed)" @onclick="@(() => SetAsBedAsync(true))">Freiform-Fläche</button>
                         </div>
                         @foreach (var group in Species.All.GroupBy(s => s.Shape))
                         {
@@ -255,6 +303,35 @@ else
                     }
                 </div>
             </div>
+            <div class="panel">
+                <h2>Pflege im @MonthName(_month)</h2>
+                @if (Care.All(e => e.Month != _month))
+                {
+                    <p class="muted">Nichts zu tun.</p>
+                }
+                else
+                {
+                    <ul class="care">
+                        @foreach (var entry in Care.Where(e => e.Month == _month))
+                        {
+                            <li><strong>@entry.Day.</strong> @entry.Title @(entry.Plants > 1 ? $"×{entry.Plants}" : "")</li>
+                        }
+                    </ul>
+                }
+                <button type="button" class="secondary" @onclick="@(() => CalendarAsync(false))">Kalender abonnieren</button>
+                @if (_calendar is not null)
+                {
+                    <div class="row">
+                        <input readonly value="@_calendar" aria-label="Kalender-Adresse" />
+                        <button type="button" @onclick="CopyCalendarAsync">@(_copied ? "Kopiert" : "Kopieren")</button>
+                    </div>
+                    <p class="muted small">
+                        Google Calendar: <b>Other calendars → + → From URL</b>. Die Termine aktualisieren sich von selbst, bei Google oft erst nach Stunden.
+                        Apple Calendar: <b>File → New Calendar Subscription</b>. Die Adresse ist geheim: wer sie kennt, sieht deine Pflegetermine.
+                    </p>
+                    <button type="button" class="secondary" @onclick="@(() => CalendarAsync(true))">Neue Adresse erzeugen</button>
+                }
+            </div>
             <p class="muted small">Grundstück @_garden.SquareMetres.ToString("0") m² · Luftbild und Kataster © LGL, www.lgl-bw.de (dl-de/by-2-0) · Adresssuche © OpenStreetMap-Mitwirkende</p>
         </section>
     </div>
@@ -278,7 +355,8 @@ else
     private string _category = "";
     private bool _asBed;
     private int _month = DateTime.Now.Month;
-    private bool _before, _confirmCurrent, _detecting;
+    private bool _before, _confirmCurrent, _detecting, _copied;
+    private string? _calendar;
     private bool _walk, _night, _aerial = true, _drawn;
     private string? _status, _message;
 
@@ -386,6 +464,42 @@ else
         finally { _detecting = false; }
     }
 
+    private IReadOnlyList<CareEntry> Care => CareCalendar.Of(_before ? _garden!.Before : _garden!.Items);
+
+    private Task SetTaskAsync(Item item, int index, CareTask task) => EditAsync(() =>
+    {
+        List<CareTask> tasks = [.. CareCalendar.TasksOf(item)];
+        tasks[index] = task;
+        item.Care = tasks;
+    });
+
+    private Task RemoveTaskAsync(Item item, int index) => EditAsync(() =>
+    {
+        List<CareTask> tasks = [.. CareCalendar.TasksOf(item)];
+        tasks.RemoveAt(index);
+        item.Care = tasks;
+    });
+
+    private Task AddTaskAsync(Item item) =>
+        EditAsync(() => item.Care = [.. CareCalendar.TasksOf(item), new CareTask(CareKind.Prune, _month)]);
+
+    private async Task CalendarAsync(bool renew)
+    {
+        (_copied, _message) = (false, null);
+        try { _calendar = Nav.BaseUri + await Api.CalendarPathAsync(renew); }
+        catch (HttpRequestException) { _message = "Die Kalender-Adresse konnte nicht geladen werden."; }
+    }
+
+    private async Task CopyCalendarAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", _calendar);
+            _copied = true;
+        }
+        catch (JSException) { _message = "Kopieren nicht möglich. Markiere die Adresse von Hand."; }
+    }
+
     private Task ToggleNightAsync() { _night = !_night; return DrawAsync(); }
     private Task ToggleAerialAsync() { _aerial = !_aerial; return DrawAsync(); }
     private Task SetMonthAsync(int month) { _month = month; return DrawAsync(); }
@@ -407,7 +521,7 @@ else
         ItemKind.Building => "Gebäude",
         ItemKind.Garage => "Garage",
         ItemKind.Surface => "Boden",
-        ItemKind.Bed => "Beet",
+        ItemKind.Bed => "Pflanzfläche",
         ItemKind.Plant => "Pflanze",
         ItemKind.Light => "Licht",
         _ => "Objekt",
@@ -502,7 +616,9 @@ else
         item.Name = species.Name;
         item.BloomMonths = null;
         item.Color = null;
-        if (item.Kind == ItemKind.Plant) (item.Size, item.Height) = (species.Size, species.Height);
+        if (item.Kind == ItemKind.Plant) item.Size = species.Size;
+        item.Height = species.Height;
+        item.Care = null;
     }
 
     private static void SetType(Item item, string type)

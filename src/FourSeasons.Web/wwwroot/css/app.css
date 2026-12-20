@@ -186,3 +186,10 @@ button.danger { background: var(--clay); }
 .tile { min-width: 0; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 .detect { width: 100%; margin-bottom: .4rem; }
 p.tool-body { margin: 0; padding: .9rem; }
+.task { display: grid; grid-template-columns: minmax(0, 1fr) 3.6rem minmax(0, 1fr) var(--tap); gap: .25rem; margin-bottom: .25rem; }
+.task input { padding: 0 .4rem; min-width: 0; border: 1px solid var(--line); }
+.task button { padding: 0; }
+.task .note { grid-column: 1 / -1; }
+.freeform { width: 100%; margin-bottom: .5rem; }
+.care { list-style: none; padding: 0; }
+.care li { padding: .2rem 0; border-bottom: 1px solid var(--line); }

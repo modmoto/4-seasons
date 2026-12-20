@@ -53,7 +53,8 @@ function isAppRequest(request) {
     return request.method === 'GET'
         && url.origin === self.origin
         && !url.pathname.startsWith('/hangfire')
-        && !url.pathname.startsWith('/api/');
+        && !url.pathname.startsWith('/api/')
+        && !url.pathname.startsWith('/calendar/');
 }
 
 async function onFetch(event) {
