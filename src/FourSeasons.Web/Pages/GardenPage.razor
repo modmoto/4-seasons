@@ -6,6 +6,7 @@
 @implements IAsyncDisposable
 @using System.Globalization
 @using System.Text.Json
+@using FourSeasons.Web.Components
 @using Microsoft.AspNetCore.Components.Sections
 
 <PageTitle>FourSeasons – Plan</PageTitle>
@@ -91,9 +92,9 @@ else
                 }
                 @if (Suggestions > 0)
                 {
-                    <div class="panel suggestion">
-                        <span>@Suggestions Vorschläge der KI</span>
-                        <button type="button" @onclick="AcceptAsync">Alle übernehmen</button>
+                    <div class="suggestion" title="Von der KI angelegt, noch nicht bestätigt">
+                        <span>KI: @Suggestions neu</span>
+                        <button type="button" @onclick="AcceptAsync">Übernehmen</button>
                         <button type="button" class="secondary" @onclick="RejectAsync">Verwerfen</button>
                     </div>
                 }
@@ -272,6 +273,8 @@ else
                     }
                 @if (_category == Manage && Selected is null && _selection.Count == 0)
                 {
+                    <h3>KI-Assistent</h3>
+                    <ConnectAssistant />
                     <h3>Varianten</h3>
                 <div class="row">
                     <input @bind="_variantName" @bind:event="oninput" maxlength="60" placeholder="@NextVariantName" aria-label="Name der Variante" />

@@ -1,0 +1,65 @@
+@inject NavigationManager Nav
+@inject IJSRuntime Js
+
+<button type="button" aria-expanded="@_open" @onclick="@(() => _open = !_open)">Mit KI verbinden</button>
+@if (_open)
+{
+    <div class="connect">
+        <div class="segmented wide">
+            <button type="button" class="@(_claude ? "" : "secondary")" @onclick="@(() => _claude = true)">Claude</button>
+            <button type="button" class="@(_claude ? "secondary" : "")" @onclick="@(() => _claude = false)">ChatGPT</button>
+        </div>
+        <ol>
+            @if (_claude)
+            {
+                <li>Öffne <a href="https://claude.ai/settings/connectors" target="_blank" rel="noopener">Settings → Connectors</a>.</li>
+                <li>Klicke <b>Add custom connector</b>.</li>
+                <li>Trage die Server-Adresse ein.</li>
+                <li>Trage unter <b>Advanced settings</b> die Client ID ein. Lass das Secret leer.</li>
+                <li>Klicke <b>Add</b>, dann <b>Connect</b>.</li>
+            }
+            else
+            {
+                <li>Öffne <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">ChatGPT Plugins</a>.</li>
+                <li>Klicke <b>+</b>, dann <b>Add custom MCP server</b>.</li>
+                <li>Trage die Server-Adresse ein.</li>
+                <li>Wähle OAuth und trage die Client ID ein. Lass das Secret leer.</li>
+                <li>Klicke <b>Create as a plugin</b>.</li>
+            }
+            <li>Melde dich an und klicke <b>Allow</b>.</li>
+            <li>Schick der KI deine Fotos mit dem Startsatz.</li>
+        </ol>
+        @foreach (var (label, value) in Values)
+        {
+            <label>@label
+                <span class="row">
+                    <input readonly value="@value" aria-label="@label" />
+                    <button type="button" class="secondary" @onclick="@(() => CopyAsync(value))">@(_copied == value ? "Kopiert" : "Kopieren")</button>
+                </span>
+            </label>
+        }
+        <p class="muted small">Die KI sieht dein Passwort nie. Was sie anlegt, bestätigst du im Plan. Lade den Plan danach neu.</p>
+    </div>
+}
+
+@code {
+    private bool _open, _claude = true;
+    private string? _copied;
+
+    private (string Label, string Value)[] Values =>
+    [
+        ("Server-Adresse", Nav.BaseUri + "mcp"),
+        ("Client ID", "four-seasons-ai"),
+        ("Startsatz", "Ich schicke dir Fotos aus meinem Garten. Erkenne die Pflanzen, lege sie in meinem FourSeasons-Garten an und setze ihre Pflege."),
+    ];
+
+    private async Task CopyAsync(string value)
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", value);
+            _copied = value;
+        }
+        catch (JSException) { _copied = null; }
+    }
+}
