@@ -23,7 +23,7 @@ internal sealed class NominatimGeocoder(HttpClient http) : IGeocoder
             hits = await http.GetFromJsonAsync<List<Hit>>(
                 $"search?format=jsonv2&addressdetails=1&limit=1&q={Uri.EscapeDataString(address)}", ct);
         }
-        catch (HttpRequestException) { throw new DomainException("The address search is not reachable – try again later."); }
+        catch (HttpRequestException) { throw new DomainException("Die Adresssuche ist nicht erreichbar. Versuche es später erneut."); }
         if (hits is not [var hit]) return null;
 
         var a = hit.Address;

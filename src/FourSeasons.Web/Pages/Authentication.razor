@@ -5,22 +5,22 @@
 
 <RemoteAuthenticatorView Action="@Action" OnLogInSucceeded="_ => Session.RememberAsync()"
                          OnLogOutSucceeded="_ => Session.ForgetAsync()">
-    <LoggingIn><p>Signing in …</p></LoggingIn>
-    <CompletingLoggingIn><p>Signing in …</p></CompletingLoggingIn>
+    <LoggingIn><p>Anmeldung läuft …</p></LoggingIn>
+    <CompletingLoggingIn><p>Anmeldung läuft …</p></CompletingLoggingIn>
     <LogInFailed>
-        <h1>Sign-in failed</h1>
+        <h1>Anmeldung fehlgeschlagen</h1>
         <p class="error">@context</p>
-        <a href="">Back to the start page</a>
+        <a href="">Zur Startseite</a>
     </LogInFailed>
-    <LogOut><p>Signing out …</p></LogOut>
-    <CompletingLogOut><p>Signing out …</p></CompletingLogOut>
+    <LogOut><p>Abmeldung läuft …</p></LogOut>
+    <CompletingLogOut><p>Abmeldung läuft …</p></CompletingLogOut>
     <LogOutFailed>
         <p class="error">@context</p>
-        <a href="">Back to the start page</a>
+        <a href="">Zur Startseite</a>
     </LogOutFailed>
     <LogOutSucceeded>
-        <p>You are signed out.</p>
-        <a href="">Back to the start page</a>
+        <p>Du bist abgemeldet.</p>
+        <a href="">Zur Startseite</a>
     </LogOutSucceeded>
 </RemoteAuthenticatorView>
 

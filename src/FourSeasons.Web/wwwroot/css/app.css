@@ -183,3 +183,4 @@ button.danger { background: var(--clay); }
 .cards { list-style: none; padding: 0; display: grid; gap: .6rem; }
 .cards li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; background: var(--paper); border: 1px solid var(--line); border-left: 6px solid var(--leaf); border-radius: 14px; box-shadow: var(--shadow); padding: .6rem .8rem; }
 .cards a { font-family: var(--serif); font-size: 1.1rem; font-weight: 700; overflow-wrap: anywhere; }
+.tile { min-width: 0; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }

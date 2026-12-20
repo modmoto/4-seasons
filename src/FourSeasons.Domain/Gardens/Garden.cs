@@ -59,12 +59,12 @@ public sealed class Garden
 
     public void Validate()
     {
-        if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) throw new DomainException("The garden needs a name.");
-        if (Boundary.Count is < 3 or > MaxCorners) throw new DomainException("The plot needs at least three corners.");
-        if (Items.Count > MaxItems) throw new DomainException("Too many objects in one garden.");
+        if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) throw new DomainException("Der Garten braucht einen Namen.");
+        if (Boundary.Count is < 3 or > MaxCorners) throw new DomainException("Das Grundstück braucht mindestens drei Ecken.");
+        if (Items.Count > MaxItems) throw new DomainException("Zu viele Objekte in einem Garten.");
         foreach (var item in Items)
             if (item.IsSpot ? item.Points.Count != 1 : item.Points.Count is < 3 or > MaxCorners)
-                throw new DomainException($"{item.Kind} has an invalid shape.");
+                throw new DomainException($"{item.Name} hat eine ungültige Form.");
     }
 
     public void ReplaceSurroundings(IEnumerable<Item> surroundings)

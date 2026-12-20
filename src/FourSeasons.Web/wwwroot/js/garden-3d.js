@@ -354,11 +354,12 @@ export function create(host) {
 
     const pad = document.createElement('div');
     pad.className = 'pad';
-    for (const [action, label] of [['turnLeft', '⟲'], ['forward', '▲'], ['turnRight', '⟳'], ['left', '◀'], ['back', '▼'], ['right', '▶']]) {
+    for (const [action, label, title] of [['turnLeft', '⟲', 'Links drehen'], ['forward', '▲', 'Vorwärts'], ['turnRight', '⟳', 'Rechts drehen'],
+            ['left', '◀', 'Nach links'], ['back', '▼', 'Zurück'], ['right', '▶', 'Nach rechts']]) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = label;
-        button.setAttribute('aria-label', action);
+        button.setAttribute('aria-label', title);
         button.addEventListener('pointerdown', e => { e.preventDefault(); button.setPointerCapture(e.pointerId); pressed.add(action); });
         for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
             button.addEventListener(type, () => pressed.delete(action));

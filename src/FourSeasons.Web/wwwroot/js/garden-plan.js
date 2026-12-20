@@ -19,7 +19,7 @@ const toSegment = (p, a, b) => {
 
 // Top view of the garden (north up). Geometry is edited here, the result goes back to .NET.
 export function create(host, dotnet) {
-    const root = svg('svg', { role: 'application', 'aria-label': 'Garden plan', tabindex: '0' });
+    const root = svg('svg', { role: 'application', 'aria-label': 'Gartenplan', tabindex: '0' });
     host.replaceChildren(root);
     // the photo stays in place while the rest is redrawn, so it does not flicker
     const photo = svg('image', { preserveAspectRatio: 'none' }, root);

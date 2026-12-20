@@ -4,8 +4,8 @@ Design, decisions and open points: [docs/design.md](docs/design.md). Running and
 
 ## Working style (requested by the user)
 
-- Talk to the user in German, short and concise, no AI fluff. Routes, code, comments,
-  UI texts and domain terms are in English. The design doc is in German.
+- Talk to the user in German, short and concise, no AI fluff. Routes, code, comments
+  and domain terms in code are in English. UI texts (also catalog names and error messages) and the design doc are in German.
 - Never write a real address or garden coordinates into the repo.
 - Few comments in code: only a short comment above a type or function whose name does not say enough, none inside
   function bodies unless the reason cannot be seen from the code.

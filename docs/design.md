@@ -44,6 +44,7 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Sync-Prozess: aktualisiert monatlich Nachbargebäude und Straßen.
 - Login ist an. Jeder User sieht nur die eigenen Gärten und kann mehrere anlegen. `AUTH_OPEN=true` schaltet ihn ab (nur lokal nutzen).
 - Oberfläche: grünes Garten-Design. Plan mit Tool-Fenster rechts (Tools, Palette, Properties, Layers).
+- Die Oberfläche ist deutsch.
 - Zielgerät ist der Desktop, höchstens ein Tablet. Das Handy ist egal.
 
 ## Offene Punkte

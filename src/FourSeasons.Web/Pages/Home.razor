@@ -6,11 +6,11 @@
 
 <PageTitle>FourSeasons</PageTitle>
 
-<h1>My gardens</h1>
+<h1>Meine Gärten</h1>
 
 @if (!_loaded)
 {
-    <p class="muted">Loading …</p>
+    <p class="muted">Lädt …</p>
 }
 else if (!_signedIn)
 {
@@ -25,17 +25,17 @@ else if (!_signedIn)
             <circle cx="144" cy="60" r="6" fill="#d8563f" /><circle cx="158" cy="54" r="6" fill="#f2a33a" /><circle cx="172" cy="62" r="6" fill="#8a6fc8" />
             <circle cx="178" cy="16" r="10" fill="#f6c453" />
         </svg>
-        <p>Plan your garden and see what blooms when.</p>
-        <button type="button" @onclick="@(() => Nav.NavigateToLogin("authentication/login"))">Sign in</button>
+        <p>Plane deinen Garten und sieh, was wann blüht.</p>
+        <button type="button" @onclick="@(() => Nav.NavigateToLogin("authentication/login"))">Anmelden</button>
     </div>
 }
 else
 {
     <form class="row" @onsubmit="CreateAsync">
-        <input @bind="_address" maxlength="200" placeholder="Street, number, town" aria-label="Address" />
-        <button type="submit" disabled="@_busy">@(_busy ? "Searching …" : "Create")</button>
+        <input @bind="_address" maxlength="200" placeholder="Straße, Hausnummer, Ort" aria-label="Adresse" />
+        <button type="submit" disabled="@_busy">@(_busy ? "Sucht …" : "Anlegen")</button>
     </form>
-    <p class="muted small">The plot outline comes from the land registry of Baden-Württemberg.</p>
+    <p class="muted small">Der Grundriss kommt aus dem Kataster von Baden-Württemberg.</p>
 
     <ul class="cards">
         @foreach (var garden in _gardens)
@@ -44,7 +44,7 @@ else
                 <a href="garden/@garden.Id">@garden.Name</a>
                 <span class="muted">@garden.SquareMetres.ToString("0") m²
                     <button type="button" class="secondary" @onclick="@(() => DeleteAsync(garden.Id))">
-                        @(_confirm == garden.Id ? "Really delete?" : "Delete")
+                        @(_confirm == garden.Id ? "Wirklich löschen?" : "Löschen")
                     </button>
                 </span>
             </li>
@@ -58,7 +58,7 @@ else
 }
 
 @code {
-    private const string Offline = "No connection to the server – please try again later.";
+    private const string Offline = "Keine Verbindung zum Server. Versuche es später erneut.";
 
     private IReadOnlyList<GardenSummaryDto> _gardens = [];
     private bool _loaded;

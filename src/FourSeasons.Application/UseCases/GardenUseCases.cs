@@ -39,7 +39,7 @@ internal static class SurveyMapping
             yield return new Item
             {
                 Kind = !own ? ItemKind.NeighbourBuilding : house ? ItemKind.House : garage ? ItemKind.Garage : ItemKind.Building,
-                Name = !own ? "Neighbour" : house ? "House" : garage ? "Garage" : "Building",
+                Name = !own ? "Nachbar" : house ? "Haus" : garage ? "Garage" : "Gebäude",
                 Height = garage ? 2.6 : house ? 5.5 : 3,
                 Points = points,
             };
@@ -48,7 +48,7 @@ internal static class SurveyMapping
         {
             var points = Polygon.Clip(Ring(origin, street), StreetReach);
             if (points.Count is >= 3 and <= Garden.MaxCorners)
-                yield return new Item { Kind = ItemKind.Street, Name = "Street", Points = [.. points], Height = 0 };
+                yield return new Item { Kind = ItemKind.Street, Name = "Straße", Points = [.. points], Height = 0 };
         }
     }
 }
@@ -58,10 +58,10 @@ public sealed class CreateGarden(IGeocoder geocoder, ICadastre cadastre, IGarden
     public async Task<Garden> ExecuteAsync(string owner, string? address, CancellationToken ct = default)
     {
         address = address?.Trim();
-        if (address is not { Length: >= 5 and <= 200 }) throw new DomainException("Please enter street, number and town.");
+        if (address is not { Length: >= 5 and <= 200 }) throw new DomainException("Gib Straße, Hausnummer und Ort ein.");
 
         var place = await geocoder.FindAsync(address, ct)
-            ?? throw new DomainException("This address was not found.");
+            ?? throw new DomainException("Diese Adresse wurde nicht gefunden.");
         var survey = await cadastre.SurveyAsync(place.Location, ct);
 
         var origin = place.Location;

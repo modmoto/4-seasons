@@ -28,7 +28,7 @@ internal sealed class LglCadastre(HttpClient http) : ICadastre
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            throw new DomainException("The land registry service is not reachable – try again later.");
+            throw new DomainException("Das Kataster ist nicht erreichbar. Versuche es später erneut.");
         }
     }
 
