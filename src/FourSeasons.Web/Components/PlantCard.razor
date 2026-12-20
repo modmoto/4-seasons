@@ -46,6 +46,8 @@
             : string.Join(", ", Species.BloomMonths.Select(m => Month.Names[m - 1]))),
         ("Pflanzzeit", info.PlantingTime),
         ("Boden", info.Soil),
+        ("Pflege", info.CareName),
+        ("Lebensdauer", info.LifecycleName),
         ("Winterhart", info.Hardy ? "ja" : null),
     }.Where(f => !string.IsNullOrEmpty(f.Item2)).Select(f => (f.Item1, f.Item2!));
 }

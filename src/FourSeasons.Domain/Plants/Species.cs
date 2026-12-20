@@ -140,4 +140,11 @@ public sealed record PlantLook(string? Leaf, string? Bloom, bool Hidden = false)
 /// <summary>What a shop tells about a plant. <paramref name="Offered"/> is false once the shop dropped it.</summary>
 public sealed record PlantInfo(string Url, string? Image, IReadOnlyList<string> Sun, string? Water = null,
     string? PlantingTime = null, string? Soil = null, string? Dimensions = null, bool Hardy = false,
-    string? Description = null, bool Offered = true, bool EasyCare = false, string? Lifecycle = null);
+    string? Description = null, bool Offered = true, bool EasyCare = false, string? Lifecycle = null)
+{
+    [JsonIgnore]
+    public string? LifecycleName => Lifecycle switch { "annual" => "einjährig", "biennial" => "zweijährig", "perennial" => "mehrjährig", _ => null };
+
+    [JsonIgnore]
+    public string CareName => EasyCare ? "pflegeleicht" : "normal";
+}

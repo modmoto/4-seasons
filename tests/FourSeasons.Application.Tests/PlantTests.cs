@@ -32,6 +32,7 @@ public class PlantTests
         Assert.True(plant.Info.Hardy);
         Assert.Equal("Aster", plant.Genus);
         Assert.Equal("perennial", plant.Info.Lifecycle);
+        Assert.Equal("mehrjährig", plant.Info.LifecycleName);
         Assert.EndsWith("Aster-684x500-proportionalexact.webp", plant.Info.Image);
     }
 
