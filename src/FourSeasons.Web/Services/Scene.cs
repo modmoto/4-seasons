@@ -6,14 +6,15 @@ namespace FourSeasons.Web.Services;
 
 /// <summary>What the 2D and 3D views draw: the garden as it looks in one month.</summary>
 public sealed record Scene(IReadOnlyList<Point> Boundary, IReadOnlyList<SceneItem> Items, int Month, bool Night,
-    Aerial? Aerial, Guid? Selected, IReadOnlyList<Guid> Marked, bool Drawing, bool Placing, bool ReadOnly, string Fence)
+    Aerial? Aerial, Guid? Selected, IReadOnlyList<Guid> Marked, bool Drawing, bool Placing, bool ReadOnly, string Fence, Relief? Relief)
 {
     public static Scene Of(Garden garden, bool before, int month, bool night, bool aerial, IReadOnlyList<Guid> selection, bool drawing,
         bool placing) => new(
         garden.Boundary, [.. (before ? garden.Before : garden.Items).Select(i => SceneItem.Of(i, month))], month, night,
         aerial ? Aerial.Around(garden) : null,
         selection.Count == 1 ? selection[0] : null, selection.Count > 1 ? selection : [], drawing, placing, before,
-        before ? garden.BeforeVariant?.Fence ?? garden.Fence : garden.Fence);
+        before ? garden.BeforeVariant?.Fence ?? garden.Fence : garden.Fence,
+        Terrain.Of([.. before ? garden.Before : garden.Items]));
 }
 
 public sealed record SceneItem(Guid Id, string Kind, string Name, IReadOnlyList<Point> Points, double Height,

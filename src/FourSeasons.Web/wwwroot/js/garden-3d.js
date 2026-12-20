@@ -17,7 +17,63 @@ const skinned = (color, skin, options = {}) => material(color, { ...options, use
 const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const seedOf = id => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1;
 // world: x east, y up, z south
-const at = (x, north, up = 0) => new THREE.Vector3(x, up, -north);
+// height of the ground at a spot of the garden, set for the scene being built
+let rise = () => 0;
+const at = (x, north, up = 0) => new THREE.Vector3(x, up + rise(x, north), -north);
+
+// between the grid points of the relief; level outside and without one
+function heights(relief) {
+    if (!relief) return () => 0;
+    const { x, y, cell, columns, rows, heights: h } = relief;
+    return (east, north) => {
+        const c = (east - x) / cell, r = (north - y) / cell;
+        if (!(c >= 0 && r >= 0 && c < columns - 1 && r < rows - 1)) return 0;
+        const i = Math.floor(c), j = Math.floor(r), fc = c - i, fr = r - j, k = j * columns + i;
+        return (h[k] * (1 - fc) + h[k + 1] * fc) * (1 - fr) + (h[k + columns] * (1 - fc) + h[k + columns + 1] * fc) * fr;
+    };
+}
+
+// cuts a flat piece of ground fine where the relief is and bends it over it
+function drape(geometry, relief) {
+    const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+    const position = flat.getAttribute('position'), uv = flat.getAttribute('uv');
+    const west = relief.x, east = relief.x + (relief.columns - 1) * relief.cell;
+    const south = relief.y, north = relief.y + (relief.rows - 1) * relief.cell;
+    const read = i => [position.getX(i), position.getY(i), position.getZ(i), uv.getX(i), uv.getY(i)];
+    // by edge alone, so neighbouring triangles cut a shared edge alike
+    const long = (a, b) => {
+        const length = Math.hypot(a[0] - b[0], a[2] - b[2]);
+        const inside = Math.max(a[0], b[0]) >= west && Math.min(a[0], b[0]) <= east
+            && Math.max(-a[2], -b[2]) >= south && Math.min(-a[2], -b[2]) <= north;
+        return inside && length > 0.35 ? length : 0;
+    };
+    const points = [], uvs = [], normals = [];
+    const emit = ([x, y, z, s, t]) => {
+        const dx = (rise(x + 0.1, -z) - rise(x - 0.1, -z)) / 0.2, dn = (rise(x, -z + 0.1) - rise(x, -z - 0.1)) / 0.2;
+        const l = Math.hypot(dx, 1, dn);
+        points.push(x, y + rise(x, -z), z);
+        uvs.push(s, t);
+        normals.push(-dx / l, 1 / l, dn / l);
+    };
+    const stack = [];
+    for (let i = 0; i < position.count; i += 3) stack.push([read(i), read(i + 1), read(i + 2)]);
+    while (stack.length) {
+        const t = stack.pop();
+        const lengths = [long(t[0], t[1]), long(t[1], t[2]), long(t[2], t[0])];
+        const longest = Math.max(...lengths);
+        if (!longest) { t.forEach(emit); continue; }
+        const e = lengths.indexOf(longest), a = t[e], b = t[(e + 1) % 3], c = t[(e + 2) % 3];
+        const middle = a.map((value, k) => (value + b[k]) / 2);
+        stack.push([a, middle, c], [middle, b, c]);
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    out.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    out.userData.flat = true;
+    geometry.dispose();
+    return out;
+}
 
 const shared = {
     cylinder: new THREE.CylinderGeometry(0.7, 1, 1, 7).translate(0, 0.5, 0),
@@ -184,7 +240,7 @@ function meadow(parent, item, lift) {
         for (let i = 0; i < dots.instanceMatrix.count; i++) {
             const x = west + rnd() * width, y = south + rnd() * depth;
             if (inside(item.points, x, y))
-                dots.setMatrixAt(used++, m.makeScale(0.025, 0.02, 0.025).setPosition(x, lift + 0.05 + rnd() * 0.05, -y));
+                dots.setMatrixAt(used++, m.makeScale(0.025, 0.02, 0.025).setPosition(x, lift + rise(x, y) + 0.05 + rnd() * 0.05, -y));
         }
         dots.count = used;
         parent.add(dots);
@@ -192,7 +248,9 @@ function meadow(parent, item, lift) {
 }
 
 function bed(parent, grown, item) {
-    area(parent, item.points, 0.06, skinned('#6d5139', 'soil'), 0);
+    // on a slope the soil is a sheet lying on the ground, level beds keep their edge
+    const level = item.points.every(p => rise(p.x, p.y) === 0);
+    area(parent, item.points, level ? 0.06 : 0, skinned('#6d5139', 'soil'), level ? 0 : 0.03);
     if (!item.shape) return;
     // shrubs keep their height and grow into each other, flowers stay low
     const woody = item.shape === 'Shrub' || item.shape === 'Conifer';
@@ -488,6 +546,8 @@ function fence(world, ring, type, gates) {
 
 function build(scene, redraw) {
     const world = new THREE.Group();
+    rise = heights(scene.relief);
+    world.userData.rise = rise;
     const night = scene.night;
     const winter = scene.month <= 2 || scene.month === 12;
     const earth = mesh(world, new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), skinned('#8a9470', 'grass'), v(0, -0.03, 0));
@@ -537,10 +597,16 @@ function build(scene, redraw) {
         }
     }
     grown?.into(world);
+    if (scene.relief)
+        world.traverse(o => {
+            // flat ground lies in the world itself: lawn, surfaces, streets and the land around
+            if (o.isMesh && o.parent === world && (o.name === 'ground' || o.geometry.type === 'ShapeGeometry'))
+                o.geometry = drape(o.geometry, scene.relief);
+        });
     world.traverse(o => {
         if (!o.isMesh) return;
         // flat areas and see-through panes throw no shadow
-        o.castShadow = o.geometry.type !== 'ShapeGeometry' && !o.material.transparent && !o.material.isMeshBasicMaterial;
+        o.castShadow = o.geometry.type !== 'ShapeGeometry' && !o.geometry.userData.flat && !o.material.transparent && !o.material.isMeshBasicMaterial;
         o.receiveShadow = true;
     });
     dress(world, redraw);
@@ -552,7 +618,7 @@ function extent(data) {
     const points = [...data.boundary, ...data.items.filter(i => i.kind !== 'Street').flatMap(i => i.points)];
     const xs = points.map(p => p.x), ys = points.map(p => p.y);
     const [west, east, south, north] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    return [at((west + east) / 2 * SIZE, (south + north) / 2 * SIZE),
+    return [new THREE.Vector3((west + east) / 2 * SIZE, 0, -(south + north) / 2 * SIZE),
         Math.min(Math.hypot(east - west, north - south) / 2 * SIZE + 4, 60)];
 }
 
@@ -624,6 +690,8 @@ export function create(host) {
         const side = (pressed.has('right') ? 1 : 0) - (pressed.has('left') ? 1 : 0);
         camera.position.x += (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * speed;
         camera.position.z += (-Math.cos(yaw) * ahead - Math.sin(yaw) * side) * speed;
+        const ground = world?.userData.rise(camera.position.x / SIZE, -camera.position.z / SIZE) ?? 0;
+        camera.position.y = EYE + ground * SIZE;
         camera.rotation.set(pitch, yaw, 0);
 
         const width = host.clientWidth, height = host.clientHeight;
@@ -636,7 +704,7 @@ export function create(host) {
             changed = true;
         }
         // nothing moves by itself, so a still view costs nothing
-        const view = `${camera.position.x} ${camera.position.z} ${yaw} ${pitch}`;
+        const view = `${camera.position.x} ${camera.position.y} ${camera.position.z} ${yaw} ${pitch}`;
         if (!changed && view === drawn) return;
         changed = false;
         drawn = view;
@@ -651,7 +719,7 @@ export function create(host) {
         const distance = p => Math.min(...streets.map(s => Math.hypot(s.x - p.x, s.y - p.y)), 1e9);
         const corner = [...ring].sort((a, b) => distance(a) - distance(b))[0];
         const start = { x: corner.x + (centre.x - corner.x) * 0.15, y: corner.y + (centre.y - corner.y) * 0.15 };
-        camera.position.copy(at(start.x * SIZE, start.y * SIZE, EYE));
+        camera.position.set(start.x * SIZE, EYE, -start.y * SIZE);
         yaw = Math.atan2(-(centre.x - start.x), centre.y - start.y);
         placed = true;
     }

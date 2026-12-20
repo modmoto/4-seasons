@@ -242,3 +242,5 @@ p.tool-body { margin: 0; padding: .9rem; }
 .thumb img { width: 7rem; height: 7rem; object-fit: cover; border-radius: 12px; display: block; }
 .lightbox { position: fixed; inset: 0; z-index: 20; border: 0; border-radius: 0; background: rgb(0 0 0 / .85); display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .lightbox img { max-width: 100%; max-height: 100%; }
+.item.Mound .contour { fill: rgb(120 90 40 / .15); stroke: #6b5a2f; stroke-width: 1.5px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.item.Mound .level { font-size: .5px; text-anchor: middle; dominant-baseline: middle; fill: #3c3014; font-weight: 700; }

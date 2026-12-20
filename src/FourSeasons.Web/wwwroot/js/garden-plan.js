@@ -6,9 +6,9 @@ const svg = (name, attributes, parent) => {
 };
 
 // back to front
-const order = ['Street', 'NeighbourBuilding', 'Surface', 'Bed', 'Garage', 'Building', 'House', 'Annex', 'Object', 'Plant', 'Light'];
+const order = ['Street', 'NeighbourBuilding', 'Surface', 'Mound', 'Bed', 'Garage', 'Building', 'House', 'Annex', 'Object', 'Plant', 'Light'];
 const locked = kind => kind === 'Street' || kind === 'NeighbourBuilding';
-const spot = kind => kind === 'Plant' || kind === 'Light' || kind === 'Object';
+const spot = kind => kind === 'Plant' || kind === 'Light' || kind === 'Object' || kind === 'Mound';
 // plants that grow as one dense mass when they cover an area
 const woody = shape => ['Shrub', 'Conifer', 'Climber', 'GroundCover'].includes(shape);
 const pointList = points => points.map(p => `${p.x},${-p.y}`).join(' ');
@@ -62,6 +62,12 @@ export function create(host, dotnet) {
             const group = svg('g', { 'data-id': item.id, class: `item ${item.kind}${item.suggested ? ' suggested' : ''}${faded}${item.id === scene.selected || scene.marked.includes(item.id) ? ' selected' : ''}` }, layer);
             svg('title', {}, group).textContent = item.name;
             if (item.kind === 'Plant') drawPlant(item, group);
+            else if (item.kind === 'Mound') {
+                const [p] = item.points, hollow = item.type === 'hollow';
+                // two contour lines and the height in the middle
+                for (const r of [item.size / 2, item.size / 4]) svg('circle', { cx: p.x, cy: -p.y, r, class: 'contour' }, group);
+                svg('text', { x: p.x, y: -p.y, class: 'level' }, group).textContent = `${hollow ? '−' : '+'}${item.height.toLocaleString('de-DE')} m`;
+            }
             else if (item.kind === 'Object') drawObject(item, group);
             else if (item.kind === 'Light') {
                 const [p] = item.points;

@@ -169,7 +169,12 @@ else
                         {
                             <label>Unterkante (m) @Number(item.Elevation, 0, 15, v => item.Elevation = v)</label>
                         }
-                        @if (item.Kind is not (ItemKind.Bed or ItemKind.Surface))
+                        @if (item.Kind == ItemKind.Mound)
+                        {
+                            <label>Durchmesser (m) @Number(item.Size, 0.5, 40, v => item.Size = v)</label>
+                            <label>@(item.Type == Terrain.Hollow ? "Tiefe (m)" : "Höhe (m)") @Number(item.Height, 0.1, 4, v => item.Height = v)</label>
+                        }
+                        @if (item.Kind is not (ItemKind.Bed or ItemKind.Surface or ItemKind.Mound))
                         {
                             <label>Höhe (m) @Number(item.Height, 0.1, 25, v => item.Height = v)</label>
                         }
@@ -248,6 +253,11 @@ else
                             {
                                 @Tile(ItemKind.Surface, surface.Id, surface.Name, $"background:{surface.Color}", "square")
                             }
+                        </div>
+                        <h3>Gelände</h3>
+                        <div class="tiles">
+                            @Tile(ItemKind.Mound, Terrain.Hill, "Hügel", "background:#a7b56a", "plant")
+                            @Tile(ItemKind.Mound, Terrain.Hollow, "Senke", "background:#8a7a5c", "plant")
                         </div>
                     }
                     else if (_category == "Plants" && !_before)
@@ -744,6 +754,7 @@ else
         ItemKind.Garage => "Garage",
         ItemKind.Surface => "Boden",
         ItemKind.Annex => "Am Haus",
+        ItemKind.Mound => "Gelände",
         ItemKind.Bed => "Pflanzfläche",
         ItemKind.Plant => "Pflanze",
         ItemKind.Light => "Licht",
@@ -796,6 +807,8 @@ else
         if (_add is not { } add || IsArea(add)) return;
         var item = new Item { Kind = add.Kind, Points = [point] };
         if (add.Kind == ItemKind.Light) (item.Name, item.Height, item.Color) = ("Licht", 0.8, "#ffd27a");
+        else if (add.Kind == ItemKind.Mound)
+            (item.Type, item.Name, item.Size, item.Height) = (add.Type, add.Type == Terrain.Hollow ? "Senke" : "Hügel", 4, add.Type == Terrain.Hollow ? 0.4 : 0.6);
         else if (add.Kind == ItemKind.Plant) SetSpecies(item, add.Type!);
         else SetType(item, add.Type!);
         _idea?.ApplyTo(item);

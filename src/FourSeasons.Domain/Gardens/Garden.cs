@@ -6,7 +6,7 @@ using FourSeasons.Domain.Common;
 namespace FourSeasons.Domain.Gardens;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ItemKind>))]
-public enum ItemKind { House, Building, Garage, Surface, Bed, Plant, Light, Object, NeighbourBuilding, Street, Annex }
+public enum ItemKind { House, Building, Garage, Surface, Bed, Plant, Light, Object, NeighbourBuilding, Street, Annex, Mound }
 
 /// <summary>Everything on or around the plot: an area (three or more points) or a single spot (plant, object, light).</summary>
 public sealed class Item
@@ -77,7 +77,7 @@ public sealed class Item
         return copy;
     }
 
-    [JsonIgnore] public bool IsSpot => Kind is ItemKind.Plant or ItemKind.Light or ItemKind.Object;
+    [JsonIgnore] public bool IsSpot => Kind is ItemKind.Plant or ItemKind.Light or ItemKind.Object or ItemKind.Mound;
 
     /// <summary>Loaded from the cadastre around the plot; not edited by hand.</summary>
     [JsonIgnore] public bool IsSurrounding => Kind is ItemKind.NeighbourBuilding or ItemKind.Street;
