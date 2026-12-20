@@ -57,6 +57,9 @@ public sealed class Item
     /// <summary>Added by an AI assistant and not yet accepted by the user.</summary>
     public bool Suggested { get; set; }
 
+    /// <summary>Own windows and doors of a building; null while it has the usual ones.</summary>
+    public List<Opening>? Openings { get; set; }
+
     /// <summary>Turns a single plant into an area of the same size, whose corners can then be moved.</summary>
     public void ToFreeform()
     {
@@ -72,6 +75,7 @@ public sealed class Item
     {
         var copy = (Item)MemberwiseClone();
         copy.Points = [.. Points];
+        copy.Openings = Openings is null ? null : [.. Openings];
         copy.BloomMonths = BloomMonths is null ? null : [.. BloomMonths];
         copy.Care = Care is null ? null : [.. Care];
         return copy;
@@ -175,6 +179,10 @@ public sealed class Garden : IJsonOnDeserialized
         foreach (var item in Items.Concat(Variants.SelectMany(v => v.Items)))
             if (item.IsSpot ? item.Points.Count != 1 : item.Points.Count is < 3 or > MaxCorners)
                 throw new DomainException($"{item.Name} hat eine ungültige Form.");
+        foreach (var item in Items.Concat(Variants.SelectMany(v => v.Items)))
+            if (item.Openings is { } openings && (openings.Count > Facade.MaxOpenings || openings.Any(o =>
+                    Facade.Types.All(t => t.Id != o.Type) || !double.IsFinite(o.At + o.Sill + o.Width + o.Height))))
+                throw new DomainException($"{item.Name} hat ungültige Fenster oder Türen.");
         foreach (var item in Items)
             if (item.Care is { } care && (care.Count > CareTask.MaxPerItem || care.Any(t =>
                     t.Month is < 1 or > 12 || t.Day is < 1 or > CareTask.MaxDay || t.Note?.Length > 100)))

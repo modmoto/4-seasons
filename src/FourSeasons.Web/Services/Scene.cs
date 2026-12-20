@@ -6,22 +6,22 @@ namespace FourSeasons.Web.Services;
 
 /// <summary>What the 2D and 3D views draw: the garden as it looks in one month.</summary>
 public sealed record Scene(IReadOnlyList<Point> Boundary, IReadOnlyList<SceneItem> Items, int Month, bool Night,
-    Aerial? Aerial, Guid? Selected, IReadOnlyList<Guid> Marked, bool Drawing, bool Placing, bool ReadOnly, string Fence, Relief? Relief)
+    Aerial? Aerial, Guid? Selected, IReadOnlyList<Guid> Marked, bool Drawing, bool Placing, bool ReadOnly, string Fence, Relief? Relief, int? Opening)
 {
     public static Scene Of(Garden garden, bool before, int month, bool night, bool aerial, IReadOnlyList<Guid> selection, bool drawing,
-        bool placing) => new(
-        garden.Boundary, [.. (before ? garden.Before : garden.Items).Select(i => SceneItem.Of(i, month))], month, night,
+        bool placing, int? opening) => new(
+        garden.Boundary, [.. (before ? garden.Before : garden.Items).Select(i => SceneItem.Of(i, month, Polygon.Centre(garden.Boundary)))], month, night,
         aerial ? Aerial.Around(garden) : null,
         selection.Count == 1 ? selection[0] : null, selection.Count > 1 ? selection : [], drawing, placing, before,
         before ? garden.BeforeVariant?.Fence ?? garden.Fence : garden.Fence,
-        Terrain.Of([.. before ? garden.Before : garden.Items]));
+        Terrain.Of([.. before ? garden.Before : garden.Items]), opening);
 }
 
 public sealed record SceneItem(Guid Id, string Kind, string Name, IReadOnlyList<Point> Points, double Height,
     double Size, double Depth, double Rotation, string? Type, string? Shape, string? Leaf, string? Bloom, string? Color,
-    bool Round, bool Hidden, bool Suggested, double Elevation, bool Gate, bool Open)
+    bool Round, bool Hidden, bool Suggested, double Elevation, bool Gate, bool Open, IReadOnlyList<Opening>? Openings)
 {
-    public static SceneItem Of(Item item, int month)
+    public static SceneItem Of(Item item, int month, Point garden)
     {
         var species = Species.Find(item.SpeciesId);
         var look = species?.In(month, item.BloomMonths, item.Color);
@@ -37,7 +37,8 @@ public sealed record SceneItem(Guid Id, string Kind, string Name, IReadOnlyList<
             item.Rotation, item.Type, species?.Shape.ToString(), look?.Leaf,
             item.Kind == ItemKind.Light ? item.Color : look?.Bloom, color, furnishing?.Round ?? false,
             look?.Hidden ?? false, item.Suggested, item.Elevation,
-            item.Kind == ItemKind.Object && furnishing?.Gate == true, item.Open);
+            item.Kind == ItemKind.Object && furnishing?.Gate == true, item.Open,
+            Facade.Editable(item) || item.Kind == ItemKind.NeighbourBuilding ? Facade.Of(item, garden) : null);
     }
 }
 

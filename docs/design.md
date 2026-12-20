@@ -66,6 +66,7 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - **Tore**: Metalltor, Flügeltor, Lattentür, Holztür und Tür mit Fenster sind Objekte, offen oder zu. Nah an der Grenze rasten sie ein, der Zaun lässt dort eine Lücke.
 - **Am Haus**: Balkon, Veranda, Überhang und Wintergarten sind gezeichnete Flächen mit Unterkante und Höhe.
 - **Ideen** (`/ideas`, auch am Handy): Fotos von Dingen, die gefallen, mit Notiz. Das Original bleibt unverkleinert; die KI bekommt eine Kopie ohne Aufnahmeort. Die KI ordnet sie über MCP zu (oder der User von Hand), dann lassen sie sich im Planer setzen.
+- **Fenster und Türen**: Ohne eigene Angaben hat ein Haus Fensterreihen und eine Tür zum Garten. Die erste Änderung speichert alle Öffnungen am Haus. Arten: Fenster, Tür, Schiebetür, Glasfront. Nachbarhäuser sind nicht editierbar, das Garagentor bleibt automatisch.
 - **Gelände**: Hügel und Senken sind runde Stellen mit Durchmesser und Höhe. Die Höhen rechnet die Domain, die 3D-Ansicht legt Boden und Dinge darauf.
 - **Kalender unten**: erst Blüte, dann Aufgaben, je ein Schalter, beide an.
 - **Gruppen**: Shift-Klick oder Shift-Rahmen wählt mehrere Dinge. Gruppierte Dinge verschiebt der User zusammen.

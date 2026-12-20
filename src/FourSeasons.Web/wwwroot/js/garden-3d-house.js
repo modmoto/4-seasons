@@ -129,8 +129,8 @@ function gable(parent, points, base, height, roofMat, wallMat, trim, gutter, kin
 }
 
 // Houses, neighbours, garages and sheds: walls on a plinth, roof with eaves, windows with frames and sills, a door
-// towards the garden and a garage door towards the street. toward(x, y) is where the garden lies.
-export function building(parent, item, night, base, garden, street) {
+// towards the street a garage door. Windows and doors come with the item.
+export function building(parent, item, night, base, street) {
     const [wallColor, wallSkin, roofColor, roofSkin] = LOOKS[item.kind];
     const points = item.points, height = item.height || 3, group = new THREE.Group();
     const wall = skinned(wallColor, wallSkin), trim = material(item.kind === 'Building' ? '#4f3d2d' : '#f1efe9', { roughness: 0.7, side: THREE.DoubleSide });
@@ -147,6 +147,7 @@ export function building(parent, item, night, base, garden, street) {
     const dark = new Boxes(material('#1b2329', { roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6 }));
     const lit = new Boxes(night ? new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc977').multiplyScalar(2.2) }) : dark.mat);
     const wood = new Boxes(material('#5b3f2b', { roughness: 0.6 }));
+    const metal = new Boxes(material('#3c4146', { roughness: 0.5, metalness: 0.5 }));
     const walls = points.map((a, i) => {
         const b = points[(i + 1) % points.length], length = Math.hypot(b.x - a.x, b.y - a.y);
         const out = { x: (b.y - a.y) / length * turn, y: -(b.x - a.x) / length * turn }, middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -154,15 +155,12 @@ export function building(parent, item, night, base, garden, street) {
     });
     const closest = (target, list) => list.length && target ? list.reduce((best, w) =>
         Math.hypot(w.middle.x - target.x, w.middle.y - target.y) < Math.hypot(best.middle.x - target.x, best.middle.y - target.y) ? w : best) : null;
-    const facing = target => walls.filter(w => w.length > 2 && (target.x - w.middle.x) * w.out.x + (target.y - w.middle.y) * w.out.y > 0);
-    const doorWall = item.kind === 'House' ? closest(garden, facing(garden)) : null;
     const gateWall = item.kind === 'Garage' && street ? closest(street, walls.filter(w => w.length > 2.4)) : null;
     const place = (w, s, up, out = 0) => v(w.a.x + (w.b.x - w.a.x) * s / w.length + w.out.x * out, base + up,
         -(w.a.y + (w.b.y - w.a.y) * s / w.length + w.out.y * out));
     let rnd = 1;
     const random = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
     for (const w of walls) {
-        const door = w === doorWall ? w.length / 2 : null;
         if (w === gateWall) {
             const width = Math.min(2.6, w.length - 0.6), tall = Math.min(2.2, height - 0.3);
             frames.add(place(w, w.length / 2, tall / 2, 0.02), w.angle, v(width + 0.16, tall + 0.08, 0.06));
@@ -172,36 +170,53 @@ export function building(parent, item, night, base, garden, street) {
             panels.into(group);
             continue;
         }
-        if (item.kind === 'Garage' || item.kind === 'Building') continue;
-        for (let s = 1.5; s < w.length - 1; s += 2.8)
-            for (let floor = 1.45; floor < height - 0.6; floor += 2.6) {
-                if (door !== null && floor < 2.6 && Math.abs(s - door) < 1.3) continue;
-                const ww = 1.0, wh = 1.2;
-                (random() < 0.65 ? lit : dark).add(place(w, s, floor, 0.01), w.angle, v(ww - 0.1, wh - 0.1, 0.02));
-                for (const [dx, dy, sx, sy] of [[0, wh / 2, ww, 0.07], [0, -wh / 2, ww, 0.07], [ww / 2, 0, 0.07, wh], [-ww / 2, 0, 0.07, wh], [0, 0.1, ww, 0.05], [0, 0, 0.05, wh]])
-                    frames.add(place(w, s + dx, floor + dy, 0.04), w.angle, v(sx, sy, 0.07));
-                sills.add(place(w, s, floor - wh / 2 - 0.05, 0.08), w.angle, v(ww + 0.12, 0.05, 0.18));
-            }
-        if (door !== null) {
-            wood.add(place(w, door, 1.05 + 0.45, 0.03), w.angle, v(1.0, 2.1, 0.06));
-            for (const [dx, dy, sx, sy] of [[0, 2.1 + 0.04, 1.16, 0.08], [0.54, 1.05, 0.08, 2.1], [-0.54, 1.05, 0.08, 2.1]])
-                frames.add(place(w, door + dx, dy + 0.45, 0.05), w.angle, v(sx, sy, 0.09));
-            sills.add(place(w, door, 0.2, 0.35), w.angle, v(1.6, 0.4, 0.7));
-            sills.add(place(w, door, 0.43, 0.25), w.angle, v(1.4, 0.06, 0.5));
-            // a lamp beside the door
-            const lamp = place(w, door + 0.85, 2.3, 0.1);
-            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), night
-                ? new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd28a').multiplyScalar(6) }) : material('#f3f1ea', { roughness: 0.2 }));
-            bulb.position.copy(lamp);
-            group.add(bulb);
-            if (night) {
-                const light = new THREE.PointLight('#ffc98a', 4, 7, 1.6);
-                light.position.copy(place(w, door + 0.85, 2.3, 0.4));
-                group.add(light);
-            }
-        }
     }
-    for (const b of [frames, sills, dark, lit, wood]) b.into(group);
+    let lamp = item.kind === 'House';
+    for (const o of item.openings ?? []) {
+        const w = walls[o.wall], at = o.at, up = o.sill + o.height / 2, wide = o.width, tall = o.height;
+        // a frame around the opening, the bars given as offsets from its middle
+        const bar = (list, dx, dy, sx, sy, out = 0.04, depth = 0.07) => list.add(place(w, at + dx, up + dy, out), w.angle, v(sx, sy, depth));
+        const edges = list => { for (const [dx, dy, sx, sy] of [[0, tall / 2, wide, 0.07], [0, -tall / 2, wide, 0.07], [wide / 2, 0, 0.07, tall], [-wide / 2, 0, 0.07, tall]]) bar(list, dx, dy, sx, sy); };
+        if (o.type === 'door') {
+            bar(wood, 0, 0, wide, tall, 0.03, 0.06);
+            for (const [dx, dy, sx, sy] of [[0, tall / 2 + 0.04, wide + 0.16, 0.08], [wide / 2 + 0.04, 0, 0.08, tall], [-wide / 2 - 0.04, 0, 0.08, tall]])
+                bar(frames, dx, dy, sx, sy, 0.05, 0.09);
+            if (o.sill > 0.15) {
+                sills.add(place(w, at, (o.sill - 0.05) / 2, 0.35), w.angle, v(wide + 0.6, o.sill - 0.05, 0.7));
+                sills.add(place(w, at, o.sill - 0.02, 0.25), w.angle, v(wide + 0.4, 0.06, 0.5));
+            }
+            if (lamp) {
+                lamp = false;
+                const beside = at + wide / 2 + 0.35;
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), night
+                    ? new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd28a').multiplyScalar(6) }) : material('#f3f1ea', { roughness: 0.2 }));
+                bulb.position.copy(place(w, beside, o.sill + 1.85, 0.1));
+                group.add(bulb);
+                if (night) {
+                    const light = new THREE.PointLight('#ffc98a', 4, 7, 1.6);
+                    light.position.copy(place(w, beside, o.sill + 1.85, 0.4));
+                    group.add(light);
+                }
+            }
+            continue;
+        }
+        (random() < 0.65 ? lit : dark).add(place(w, at, up, 0.01), w.angle, v(wide - 0.1, tall - 0.1, 0.02));
+        if (o.type === 'window') {
+            edges(frames);
+            const panes = Math.max(2, Math.round(wide / 0.5));
+            for (let k = 1; k < panes; k += panes > 2 ? 2 : 1) bar(frames, wide * (k / panes - 0.5), 0, 0.05, tall);
+            bar(frames, 0, 0.1, wide, 0.05);
+            sills.add(place(w, at, o.sill - 0.05, 0.08), w.angle, v(wide + 0.12, 0.05, 0.18));
+            continue;
+        }
+        // glass from the floor up: leaves of about a metre, sliding ones with a handle
+        edges(metal);
+        const leaves = Math.max(o.type === 'sliding' ? 2 : 1, Math.round(wide / 1.2));
+        for (let k = 1; k < leaves; k++) bar(metal, wide * (k / leaves - 0.5), 0, 0.06, tall);
+        if (o.type === 'sliding') for (let k = 0; k < leaves; k++) bar(metal, wide * ((k + 0.5) / leaves - 0.5) + (k % 2 ? -1 : 1) * (wide / leaves / 2 - 0.14), -tall / 2 + 1.05, 0.035, 0.32, 0.09, 0.04);
+        sills.add(place(w, at, o.sill - 0.03, 0.12), w.angle, v(wide + 0.1, 0.06, 0.24));
+    }
+    for (const b of [frames, sills, dark, lit, wood, metal]) b.into(group);
     parent.add(group);
     return group;
 }

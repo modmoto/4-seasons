@@ -557,7 +557,6 @@ function build(scene, redraw) {
     fence(world, scene.boundary, scene.fence,
         scene.items.filter(i => i.gate));
 
-    const centre = scene.boundary.reduce((c, p) => ({ x: c.x + p.x / scene.boundary.length, y: c.y + p.y / scene.boundary.length }), { x: 0, y: 0 });
     const streets = scene.items.filter(i => i.kind === 'Street').flatMap(i => i.points);
     const nearest = p => streets.reduce((best, s) => !best || Math.hypot(s.x - p.x, s.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y) ? s : best, null);
     let lamps = 0, layer = 0;
@@ -588,7 +587,7 @@ function build(scene, redraw) {
             }
         } else {
             const middle = item.points.reduce((c, p) => ({ x: c.x + p.x / item.points.length, y: c.y + p.y / item.points.length }), { x: 0, y: 0 });
-            building(world, item, night, Math.min(...item.points.map(p => rise(p.x, p.y))), centre, nearest(middle));
+            building(world, item, night, Math.min(...item.points.map(p => rise(p.x, p.y))), nearest(middle));
         }
     }
     grown?.into(world);

@@ -169,6 +169,50 @@ else
                         {
                             <label>Unterkante (m) @Number(item.Elevation, 0, 15, v => item.Elevation = v)</label>
                         }
+                        @if (Facade.Editable(item))
+                        {
+                            var openings = Facade.Of(item, GardenCentre);
+                            <h3>Fenster und Türen</h3>
+                            <div class="openings">
+                                @foreach (var (id, name) in Facade.Types)
+                                {
+                                    <button type="button" class="secondary" @onclick="@(() => AddOpeningAsync(item, id))">+ @name</button>
+                                }
+                            </div>
+                            @if (_opening is { } chosen && chosen < openings.Count)
+                            {
+                                var opening = openings[chosen];
+                                <label>Art
+                                    <select value="@opening.Type" @onchange="@(e => ChangeOpeningAsync(item, chosen, o => o with { Type = (string)e.Value! }))">
+                                        @foreach (var (id, name) in Facade.Types)
+                                        {
+                                            <option value="@id">@name</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label>Wand
+                                    <select value="@opening.Wall" @onchange="@(e => ChangeOpeningAsync(item, chosen, o => o with { Wall = int.Parse((string)e.Value!) }))">
+                                        @for (var w = 0; w < item.Points.Count; w++)
+                                        {
+                                            <option value="@w">@(w + 1) · @Facade.Side(item, w)</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label>Position (m) @Number(opening.At, 0, 100, v => Facade.Change(item, GardenCentre, chosen, o => o with { At = v }))</label>
+                                <label>Über dem Boden (m) @Number(opening.Sill, 0, 25, v => Facade.Change(item, GardenCentre, chosen, o => o with { Sill = v }))</label>
+                                <label>Breite (m) @Number(opening.Width, 0.3, 30, v => Facade.Change(item, GardenCentre, chosen, o => o with { Width = v }))</label>
+                                <label>Höhe (m) @Number(opening.Height, 0.3, 10, v => Facade.Change(item, GardenCentre, chosen, o => o with { Height = v }))</label>
+                                <button type="button" class="secondary" @onclick="@(() => RemoveOpeningAsync(item, chosen))">Öffnung entfernen</button>
+                            }
+                            else
+                            {
+                                <p class="hint">Zum Bearbeiten im Plan anklicken. Zum Verschieben ziehen. Obere Stockwerke liegen weiter außen.</p>
+                            }
+                            @if (item.Openings is not null)
+                            {
+                                <button type="button" class="secondary" @onclick="@(() => EditAsync(() => (item.Openings, _opening) = (null, null)))">Standard-Fenster</button>
+                            }
+                        }
                         @if (item.Kind == ItemKind.Mound)
                         {
                             <label>Durchmesser (m) @Number(item.Size, 0.5, 40, v => item.Size = v)</label>
@@ -479,6 +523,7 @@ else
     private CancellationTokenSource? _saving;
     private bool _unsaved;
     private List<Guid> _selection = [];
+    private int? _opening;
     private (ItemKind Kind, string? Type)? _add;
     private List<Idea> _ideas = [];
     private Idea? _idea; // the item being placed looks like this one
@@ -533,7 +578,7 @@ else
     private async Task DrawAsync()
     {
         var scene = Scene.Of(_garden!, _before, _month, _night, _aerial, _selection, _add is { } a && IsArea(a),
-            _add is { } p && !IsArea(p));
+            _add is { } p && !IsArea(p), _opening);
         var view = _walk ? _walkView : _plan;
         if (view is not null) await CallJsAsync(async () => await view.InvokeVoidAsync("render", scene));
     }
@@ -706,12 +751,43 @@ else
 
     private async Task ShowSelectionAsync(List<Guid> ids)
     {
-        _selection = ids;
+        (_selection, _opening) = (ids, null);
         await DrawAsync();
         StateHasChanged();
     }
 
     /// <summary>A click picks the whole group first, another one the single thing in it.</summary>
+    private Point GardenCentre => Polygon.Centre(_garden!.Boundary);
+
+    private async Task AddOpeningAsync(Item house, string type) =>
+        await EditAsync(() => _opening = Facade.Add(house, GardenCentre, type));
+
+    private Task ChangeOpeningAsync(Item house, int index, Func<Opening, Opening> change) =>
+        EditAsync(() => Facade.Change(house, GardenCentre, index, change));
+
+    private async Task RemoveOpeningAsync(Item house, int index)
+    {
+        _opening = null;
+        await EditAsync(() => Facade.Remove(house, GardenCentre, index));
+    }
+
+    [JSInvokable]
+    public async Task PickOpening(int index)
+    {
+        _opening = index;
+        await DrawAsync();
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task MoveOpening(Guid id, int index, Point to)
+    {
+        if (_before || _garden!.Items.FirstOrDefault(i => i.Id == id) is not { } house) return;
+        _opening = index;
+        await EditAsync(() => Facade.Move(house, GardenCentre, index, to));
+        StateHasChanged();
+    }
+
     [JSInvokable]
     public async Task Select(Guid? id)
     {

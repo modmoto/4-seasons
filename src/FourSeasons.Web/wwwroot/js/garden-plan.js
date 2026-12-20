@@ -99,6 +99,27 @@ export function create(host, dotnet) {
             svg('polygon', { points: pointList(shape.points), class: 'outline' }, layer);
             shape.points.forEach((p, i) => svg('circle', { cx: p.x, cy: -p.y, r, class: 'handle', 'data-corner': i }, layer));
         }
+        drawOpenings();
+    }
+
+    // windows and doors of the selected building as bars on its walls, upper floors further out
+    function drawOpenings() {
+        const item = scene.items.find(i => i.id === scene.selected);
+        if (!item?.openings || locked(item.kind) || scene.readOnly || scene.placing || scene.drawing) return;
+        const turn = Math.sign(item.points.reduce((s, a, i) => {
+            const b = item.points[(i + 1) % item.points.length];
+            return s + a.x * b.y - b.x * a.y;
+        }, 0)) || 1;
+        item.openings.forEach((o, index) => {
+            const a = item.points[o.wall], b = item.points[(o.wall + 1) % item.points.length];
+            const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+            const ux = (b.x - a.x) / length, uy = (b.y - a.y) / length, out = 0.35 * Math.floor(o.sill / 2.4);
+            const x = a.x + ux * o.at + uy * turn * out, y = a.y + uy * o.at - ux * turn * out, half = o.width / 2;
+            svg('line', {
+                x1: x - ux * half, y1: -(y - uy * half), x2: x + ux * half, y2: -(y + uy * half),
+                class: `opening ${o.type}${index === scene.opening ? ' chosen' : ''}`, 'data-opening': index
+            }, layer);
+        });
     }
 
     // seen from above; the front of chairs and benches is towards the south
@@ -217,6 +238,7 @@ export function create(host, dotnet) {
         const item = scene.items.find(i => i.id === id);
 
         if (scene.drawing || scene.placing || scene.readOnly) return;
+        if (e.target.dataset.opening !== undefined) { drag.opening = Number(e.target.dataset.opening); return; }
         if (e.shiftKey) { drag.frame = [at, at]; return; }
         const chosen = scene.marked.length ? scene.marked : [scene.selected];
         if (corner !== undefined) {
@@ -259,7 +281,11 @@ export function create(host, dotnet) {
         drag.moved = true;
         clearTimeout(drag.hold);
         drag.last = e;
-        if (drag.frame) {
+        if (drag.opening !== undefined) {
+            // follows the pointer; the wall it lands on is decided when it is let go
+            const bar = root.querySelector(`[data-opening="${drag.opening}"]`);
+            bar?.setAttribute('transform', `translate(${at.x - drag.start.x} ${drag.start.y - at.y})`);
+        } else if (drag.frame) {
             drag.frame[1] = at;
             draw();
         } else if (drag.many) {
@@ -284,6 +310,11 @@ export function create(host, dotnet) {
         if (pointers.size === 0) drag = null;
         if (!done || done.pinch) return;
         clearTimeout(done.hold);
+        if (done.opening !== undefined) {
+            if (done.moved) dotnet.invokeMethodAsync('MoveOpening', scene.selected, done.opening, rounded(toWorld(e)));
+            else dotnet.invokeMethodAsync('PickOpening', done.opening);
+            return;
+        }
         if (done.moved) {
             if (done.frame) {
                 const [a, b] = done.frame;

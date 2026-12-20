@@ -244,3 +244,8 @@ p.tool-body { margin: 0; padding: .9rem; }
 .lightbox img { max-width: 100%; max-height: 100%; }
 .item.Mound .contour { fill: rgb(120 90 40 / .15); stroke: #6b5a2f; stroke-width: 1.5px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
 .item.Mound .level { font-size: .5px; text-anchor: middle; dominant-baseline: middle; fill: #3c3014; font-weight: 700; }
+.opening { stroke: #2f7fb8; stroke-width: 6px; vector-effect: non-scaling-stroke; cursor: grab; }
+.opening.door { stroke: #7a4a22; }
+.opening.sliding, .opening.front { stroke: #16a3a3; }
+.opening.chosen { stroke: #e8890c; stroke-width: 9px; }
+.openings { display: flex; flex-wrap: wrap; gap: .4rem; }
