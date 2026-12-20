@@ -1,6 +1,8 @@
 import * as THREE from '../lib/three/three.module.js';
 import { lighting } from './garden-3d-light.js';
 import { dress } from './garden-3d-surfaces.js';
+import { loadPlants, plantsLoaded, planting } from './garden-3d-plants.js';
+import { loadModels, model } from './garden-3d-models.js';
 
 const EYE = 1.6;
 // on a flat screen true measures look small, so the surroundings are enlarged
@@ -86,9 +88,11 @@ function flowers(parent, color, count, rnd, centre, radius, flat, size) {
     parent.add(dots);
 }
 
-function plant(parent, item, x, north, size, height) {
+// grown is null while the leaf photos are missing; then plants are built from simple shapes
+function plant(parent, grown, item, x, north, size, height) {
     if (item.hidden) return;
     const rnd = random(seedOf(item.id) + Math.round(x * 100) + Math.round(north * 37));
+    if (grown) return grown.add(item, at(x, north), size, height, rnd);
     const r = size / 2, base = at(x, north), leaf = item.leaf && material(item.leaf, { flatShading: true });
     const wood = material('#6b4f36');
     const up = h => v(base.x, h, base.z);
@@ -187,7 +191,7 @@ function meadow(parent, item, lift) {
     }
 }
 
-function bed(parent, item) {
+function bed(parent, grown, item) {
     area(parent, item.points, 0.06, skinned('#6d5139', 'soil'), 0);
     if (!item.shape) return;
     // shrubs keep their height and grow into each other, flowers stay low
@@ -199,7 +203,7 @@ function bed(parent, item) {
         for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step) {
             const px = x + (rnd() - 0.5) * step * 0.4, py = y + (rnd() - 0.5) * step * 0.4;
             if (inside(item.points, px, py))
-                plant(parent, item, px, py, woody ? step * 1.5 : step, woody ? item.height || 1.2 : Math.min(item.height || 0.45, 0.6));
+                plant(parent, grown, item, px, py, woody ? step * 1.5 : step, woody ? item.height || 1.2 : Math.min(item.height || 0.45, 0.6));
         }
 }
 
@@ -318,6 +322,8 @@ function furnishing(world, item, night) {
     group.position.copy(at(p.x, p.y));
     group.rotation.y = item.rotation * Math.PI / 180;
     world.add(group);
+    const loaded = model(item);
+    if (loaded) return group.add(loaded);
     const w = item.size, d = item.depth, h = item.height || 1;
     const main = material(item.color), dark = material('#3c3f44'), wood = skinned('#6b4f36', 'planks');
     const boards = skinned(item.color, 'planks');
@@ -497,6 +503,7 @@ function build(scene, redraw) {
         Garage: ['#b9bec4', 'plaster', '#777d84', 'asphalt'], Building: ['#a9825c', 'planks', '#5e4a38', 'tiles-grey']
     };
     let lamps = 0, layer = 0;
+    const grown = plantsLoaded() ? planting(night) : null;
     for (const item of scene.items) {
         if (item.kind === 'Street') area(world, item.points, 0, skinned('#5d6066', 'asphalt'), 0.01);
         // later surfaces lie on top of earlier ones
@@ -506,9 +513,9 @@ function build(scene, redraw) {
             if (item.type === 'meadow') meadow(world, item, lift);
         }
         else if (item.kind === 'Object') furnishing(world, item, night);
-        else if (item.kind === 'Bed') bed(world, item);
+        else if (item.kind === 'Bed') bed(world, grown, item);
         else if (item.kind === 'Annex') annex(world, item, night);
-        else if (item.kind === 'Plant') plant(world, item, item.points[0].x, item.points[0].y, item.size, item.height);
+        else if (item.kind === 'Plant') plant(world, grown, item, item.points[0].x, item.points[0].y, item.size, item.height);
         else if (item.kind === 'Light') {
             const [p] = item.points;
             mesh(world, shared.cylinder, material('#333333'), at(p.x, p.y), v(0.03, item.height, 0.03));
@@ -529,6 +536,7 @@ function build(scene, redraw) {
             if (item.kind === 'House' || item.kind === 'NeighbourBuilding') windows(world, item.points, height, night);
         }
     }
+    grown?.into(world);
     world.traverse(o => {
         if (!o.isMesh) return;
         // flat areas and see-through panes throw no shadow
@@ -651,7 +659,7 @@ export function create(host) {
     function dispose(group) {
         group.traverse(o => {
             if (!o.isMesh) return;
-            if (!Object.values(shared).includes(o.geometry)) o.geometry.dispose();
+            if (!Object.values(shared).includes(o.geometry) && !o.geometry.userData.shared) o.geometry.dispose();
             if (!o.material.map?.userData.shared) o.material.map?.dispose();
             o.material.dispose();
             if (o.isInstancedMesh) o.dispose();
@@ -659,16 +667,25 @@ export function create(host) {
         scene.remove(group);
     }
 
+    let shown, gone = false;
+    function show(data) {
+        shown = data;
+        if (world) dispose(world);
+        world = build(data, () => changed = true);
+        scene.add(world);
+        enlarge();
+        light.set(data.month, data.night, ...extent(data));
+        changed = true;
+        if (!placed) placeCamera(data);
+    }
+
+    // pictures and models arrive later: build the garden again with them
+    const rebuild = () => { if (!gone && shown) show(shown); };
+    loadPlants(random).then(rebuild, () => { });
+    loadModels().then(rebuild);
+
     return {
-        render(data) {
-            if (world) dispose(world);
-            world = build(data, () => changed = true);
-            scene.add(world);
-            enlarge();
-            light.set(data.month, data.night, ...extent(data));
-            changed = true;
-            if (!placed) placeCamera(data);
-        },
+        render: show,
         run(on) {
             cancelAnimationFrame(frame);
             running = on;
@@ -678,6 +695,7 @@ export function create(host) {
             frame = requestAnimationFrame(tick);
         },
         dispose() {
+            gone = true;
             running = false;
             cancelAnimationFrame(frame);
             if (world) dispose(world);

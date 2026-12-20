@@ -42,6 +42,10 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
   Umgebungsverdeckung ohne Zusatzbibliothek. Gezeichnet wird nur, wenn sich das Bild ändert.
 - 3D-Oberflächen (`wwwroot/js/garden-3d-surfaces.js`): CC0-Fotos aus `wwwroot/textures`, eingefärbt auf die Farbe aus
   dem Katalog. Ohne Bild bleibt die einfache Farbe.
+- 3D-Pflanzen (`garden-3d-plants.js`): im Code gewachsen, mit CC0-Blattfotos und Rinde. Fertige Baum-Modelle sind zu
+  schwer für den Browser und zeigen weder Monat noch Blütenfarbe.
+- 3D-Möbel (`garden-3d-models.js`): glTF (CC0) für Stuhl, Tisch, Bank, Regentonne. Fehlt ein Modell oder Foto,
+  bleibt der Grundkörper.
 - .NET hält das Modell. JavaScript zeichnet und meldet Änderungen.
 - Koordinaten: Meter ab einem Ursprung pro Garden, x = Ost, y = Nord.
 - Mit Login gehören Gärten einem User. Gartendaten liegen nur in der Datenbank, nie im Repo.
@@ -72,5 +76,5 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Eigene Species anlegen.
 - Fotos pro Pflanze.
 - Platzhalter-Icons ersetzen.
-- 3D-Optik: glTF-Modelle (nur CC0) fehlen. Der Service Worker muss die neuen Dateitypen cachen.
+- 3D-Optik: Sonnenliege, Grill, Pool usw. sind noch Grundkörper.
 - 3D-Flüssigkeit auf echtem Tablet prüfen.
