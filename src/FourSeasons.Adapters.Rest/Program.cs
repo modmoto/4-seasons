@@ -1,5 +1,6 @@
 using FourSeasons.Adapters.Mcp;
 using Hangfire;
+using Hangfire.Console;
 using Hangfire.Dashboard;
 using FourSeasons.Adapters.Geodata;
 using FourSeasons.Adapters.Mongo;
@@ -17,7 +18,7 @@ builder.Services
 builder.Services.AddAssistantAccess();
 builder.Services.AddHostedService<PlantCatalogRefresh>();
 // dashboard only – jobs run in the sync process (no AddHangfireServer here)
-builder.Services.AddHangfire((sp, c) => c.UseStorage(sp.GetRequiredService<JobStorage>()));
+builder.Services.AddHangfire((sp, c) => c.UseStorage(sp.GetRequiredService<JobStorage>()).UseConsole());
 builder.Services.AddAppAuth(builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions(),
     builder.Environment.IsDevelopment());
 

@@ -1,7 +1,9 @@
 using Hangfire;
+using Hangfire.Console;
 using FourSeasons.Adapters.Geodata;
 using FourSeasons.Adapters.Mauk;
 using FourSeasons.Adapters.Mongo;
+using FourSeasons.Adapters.Mongo.Jobs;
 using FourSeasons.Application;
 using FourSeasons.Application.UseCases;
 
@@ -17,7 +19,7 @@ builder.Services
     .AddMongo(mongo)
     .AddMongoSyncQueue(mongo);
 
-builder.Services.AddHangfire((sp, c) => c.UseStorage(sp.GetRequiredService<JobStorage>()));
+builder.Services.AddHangfire((sp, c) => c.UseStorage(sp.GetRequiredService<JobStorage>()).UseConsole());
 // one worker: requests to external systems stay sequential
 builder.Services.AddHangfireServer(o => o.WorkerCount = 1);
 
@@ -29,8 +31,8 @@ app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<RefreshSurro
     s => s.ExecuteAsync(CancellationToken.None), Cron.Monthly(1, 4));
 
 // every night at 03:00 UTC
-app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<SyncPlants>("sync-plants",
-    s => s.ExecuteAsync(CancellationToken.None), Cron.Daily(3));
+app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<PlantSyncJob>("sync-plants",
+    s => s.ExecuteAsync(null, CancellationToken.None), Cron.Daily(3));
 
 // Dashboard: local requests only (Hangfire default)
 app.MapHangfireDashboard("/hangfire");

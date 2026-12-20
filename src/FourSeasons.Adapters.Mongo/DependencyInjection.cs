@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddSingleton<JobStorage>(_ => MongoJobStorage.Create(options));
         services.AddSingleton<IBackgroundJobClient>(sp => new BackgroundJobClient(sp.GetRequiredService<JobStorage>()));
         services.AddSingleton<ISyncQueue, HangfireSyncQueue>();
+        services.AddScoped<PlantSyncJob>();
         return services;
     }
 

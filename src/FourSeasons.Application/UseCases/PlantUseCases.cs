@@ -24,7 +24,7 @@ public sealed class SyncPlants(IPlantSource source, IPlantStore store)
     private const int MaxFailuresInARow = 20;
     private static readonly TimeSpan Fresh = TimeSpan.FromDays(7);
 
-    public async Task ExecuteAsync(CancellationToken ct = default)
+    public async Task ExecuteAsync(IJobProgress? progress = null, CancellationToken ct = default)
     {
         var listings = await source.ListAsync(ct);
         if (listings.Count == 0) throw new InvalidOperationException("The shop lists no plants.");
@@ -40,9 +40,12 @@ public sealed class SyncPlants(IPlantSource source, IPlantStore store)
         var due = listings
             .Select(l => (Listing: l, Id: Prefix + l.Key))
             .Where(d => !known.TryGetValue(d.Id, out var p) || DateTime.UtcNow - p.FetchedAt > Fresh)
-            .OrderBy(d => known.TryGetValue(d.Id, out var p) ? p.FetchedAt : DateTime.MinValue);
+            .OrderBy(d => known.TryGetValue(d.Id, out var p) ? p.FetchedAt : DateTime.MinValue)
+            .ToList();
+        progress?.Report(0, due.Count, $"{listings.Count} Pflanzen im Shop, {due.Count} davon zu holen.");
 
         var failures = 0;
+        var done = 0;
         foreach (var (listing, id) in due)
         {
             try
@@ -52,6 +55,7 @@ public sealed class SyncPlants(IPlantSource source, IPlantStore store)
                 failures = 0;
             }
             catch (HttpRequestException) when (++failures < MaxFailuresInARow) { }
+            progress?.Report(++done, due.Count, listing.Key);
         }
     }
 }

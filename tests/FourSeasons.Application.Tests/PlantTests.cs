@@ -42,10 +42,10 @@ public class PlantTests
         var shop = new Shop { Keys = ["a", "b"] };
         var store = new Store();
         var sync = new SyncPlants(shop, store);
-        await sync.ExecuteAsync(TestContext.Current.CancellationToken);
+        await sync.ExecuteAsync(null, TestContext.Current.CancellationToken);
 
         shop.Keys = ["a"];
-        await sync.ExecuteAsync(TestContext.Current.CancellationToken);
+        await sync.ExecuteAsync(null, TestContext.Current.CancellationToken);
 
         Assert.False(store.Plants["mauk-b"].Species!.Info!.Offered);
         Assert.True(store.Plants["mauk-a"].Species!.Info!.Offered);
