@@ -150,8 +150,8 @@ button.danger { background: var(--clay); }
 .small { font-size: .8rem; }
 
 /* plan */
-.plot { fill: #a9cd86; stroke: #2e4a32; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.plot.over-aerial { fill: rgb(255 235 59 / .12); stroke: #ffe6a8; }
+.plot { fill: #6fae3f; stroke: #2e4a32; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.plot.over-aerial { fill: rgb(111 174 63 / .75); stroke: #ffe6a8; }
 .item .area { stroke: #5b6070; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .Street .area { fill: #b9bcc3; stroke: none; }
 .NeighbourBuilding .area { fill: #d9d4cd; }
@@ -161,7 +161,7 @@ button.danger { background: var(--clay); }
 .House .area { fill: #9c7265; }
 .over-aerial.Street .area { fill: none; }
 .over-aerial.NeighbourBuilding .area { fill: none; stroke: #fff; }
-.over-aerial.House .area, .over-aerial.Garage .area, .over-aerial.Building .area { fill-opacity: .55; }
+.over-aerial.House .area, .over-aerial.Garage .area, .over-aerial.Building .area { fill-opacity: .9; }
 .item.selected .area, .item.selected .crown, .item.selected .bare, .item.selected .dormant, .item.selected .lamp { stroke: #e8871e; stroke-width: 3; vector-effect: non-scaling-stroke; }
 .crown { stroke: #2f4a22; stroke-width: 1; vector-effect: non-scaling-stroke; fill-opacity: .9; }
 .bare { fill: rgb(122 98 74 / .25); stroke: #6b4f36; stroke-width: 1.5; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
