@@ -29,4 +29,6 @@ internal static class MongoJobStorage
 internal sealed class HangfireSyncQueue(IBackgroundJobClient jobs) : ISyncQueue
 {
     public void RequestSurroundingsRefresh() => jobs.Enqueue<RefreshSurroundings>(s => s.ExecuteAsync(CancellationToken.None));
+
+    public void RequestPlantSync() => jobs.Enqueue<SyncPlants>(s => s.ExecuteAsync(CancellationToken.None));
 }

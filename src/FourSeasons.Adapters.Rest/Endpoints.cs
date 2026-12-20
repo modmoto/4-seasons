@@ -30,6 +30,9 @@ internal static class Endpoints
                 ? Results.Text(Ics.Write(entries, DateTime.UtcNow), "text/calendar; charset=utf-8")
                 : Results.NotFound());
 
+        api.MapGet("/plants", async (PlantCatalog catalog, CancellationToken ct) => await catalog.LoadAsync(ct))
+            .RequireAuthorization(Auth.Member);
+
         api.MapGet("/me", (ClaimsPrincipal user) => new MeDto(user.Identity?.Name, user.IsInRole(Roles.Admin)))
             .RequireAuthorization();
 
@@ -45,9 +48,10 @@ internal static class Endpoints
 
     private static void MapAdmin(RouteGroupBuilder admin)
     {
-        admin.MapPost("/sync", (RequestSurroundingsRefresh request) =>
+        admin.MapPost("/sync", (RequestSurroundingsRefresh surroundings, RequestPlantSync plants) =>
         {
-            request.Execute();
+            surroundings.Execute();
+            plants.Execute();
             return Results.Accepted();
         });
 

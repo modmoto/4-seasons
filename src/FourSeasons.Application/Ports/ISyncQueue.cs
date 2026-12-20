@@ -4,4 +4,6 @@ namespace FourSeasons.Application.Ports;
 public interface ISyncQueue
 {
     void RequestSurroundingsRefresh();
+
+    void RequestPlantSync();
 }

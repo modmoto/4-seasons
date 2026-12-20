@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FourSeasons.Adapters.Geodata\FourSeasons.Adapters.Geodata.csproj" />
+    <ProjectReference Include="..\FourSeasons.Adapters.Mauk\FourSeasons.Adapters.Mauk.csproj" />
     <ProjectReference Include="..\FourSeasons.Application\FourSeasons.Application.csproj" />
     <ProjectReference Include="..\FourSeasons.Adapters.Mongo\FourSeasons.Adapters.Mongo.csproj" />
   </ItemGroup>

@@ -15,6 +15,8 @@ public static class DependencyInjection
         services.AddScoped<CalendarFeed>();
         services.AddScoped<IdeaBook>();
         services.AddScoped<RequestSurroundingsRefresh>();
+        services.AddScoped<RequestPlantSync>();
+        services.AddScoped<PlantCatalog>();
         return services;
     }
 
@@ -22,6 +24,7 @@ public static class DependencyInjection
     public static IServiceCollection AddSync(this IServiceCollection services)
     {
         services.AddScoped<RefreshSurroundings>();
+        services.AddScoped<SyncPlants>();
         return services;
     }
 }

@@ -1,5 +1,6 @@
 using Hangfire;
 using FourSeasons.Adapters.Geodata;
+using FourSeasons.Adapters.Mauk;
 using FourSeasons.Adapters.Mongo;
 using FourSeasons.Application;
 using FourSeasons.Application.UseCases;
@@ -12,6 +13,7 @@ builder.Services
     .AddApplication()
     .AddSync()
     .AddGeodata()
+    .AddMauk()
     .AddMongo(mongo)
     .AddMongoSyncQueue(mongo);
 
@@ -26,16 +28,27 @@ await app.Services.EnsureMongoIndexesAsync();
 app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<RefreshSurroundings>("refresh-surroundings",
     s => s.ExecuteAsync(CancellationToken.None), Cron.Monthly(1, 4));
 
+// every night at 03:00 UTC
+app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<SyncPlants>("sync-plants",
+    s => s.ExecuteAsync(CancellationToken.None), Cron.Daily(3));
+
 // Dashboard: local requests only (Hangfire default)
 app.MapHangfireDashboard("/hangfire");
 
 app.MapGet("/", () => Results.Text("""
     FourSeasons Sync
     POST /sync       – refresh the surroundings now
+    POST /sync/plants – fetch the plants now
     GET  /hangfire   – jobs
     """));
 
 app.MapPost("/sync", (RequestSurroundingsRefresh request) =>
+{
+    request.Execute();
+    return Results.Accepted();
+});
+
+app.MapPost("/sync/plants", (RequestPlantSync request) =>
 {
     request.Execute();
     return Results.Accepted();

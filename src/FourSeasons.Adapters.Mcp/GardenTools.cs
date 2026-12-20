@@ -37,10 +37,15 @@ internal sealed class GardenTools(Gardens gardens, CreateGarden create, GardenAs
 
     [McpServerTool(Name = "get_catalog", ReadOnly = true), Description(
         "Known plant species, object types and ground types. For a plant not listed, use the generic species of its shape " +
-        "(tree, conifer, shrub, perennial, bulb, grass, climber, ground-cover) and set plantName.")]
-    public static object Catalog() => new
+        "(tree, conifer, shrub, perennial, bulb, grass, climber, ground-cover) and set plantName. " +
+        "search (German or Latin name) also finds flowers a shop offers.")]
+    public static object Catalog(string? search = null) => new
     {
-        species = Species.All.Select(s => new { s.Id, s.Name, s.Latin, shape = s.Shape.ToString(), diameter = s.Size, s.Height }),
+        species = Species.BuiltIn
+            .Concat(string.IsNullOrWhiteSpace(search)
+                ? []
+                : Species.All.Where(s => s.Info is { Offered: true } && s.Matches(search, null, null)).Take(50))
+            .Select(s => new { s.Id, s.Name, s.Latin, shape = s.Shape.ToString(), diameter = s.Size, s.Height }),
         objects = Furnishing.All.Select(f => new { f.Id, f.Name }),
         ground = Surface.Choosable.Select(s => new { s.Id, s.Name }),
         // added with add_ground, too

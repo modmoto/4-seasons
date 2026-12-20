@@ -5,6 +5,7 @@ EXPOSE 80
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY ["src/FourSeasons.Adapters.Geodata/FourSeasons.Adapters.Geodata.csproj", "src/FourSeasons.Adapters.Geodata/"]
+COPY ["src/FourSeasons.Adapters.Mauk/FourSeasons.Adapters.Mauk.csproj", "src/FourSeasons.Adapters.Mauk/"]
 COPY ["src/FourSeasons.Adapters.Mcp/FourSeasons.Adapters.Mcp.csproj", "src/FourSeasons.Adapters.Mcp/"]
 COPY ["src/FourSeasons.Adapters.Mongo/FourSeasons.Adapters.Mongo.csproj", "src/FourSeasons.Adapters.Mongo/"]
 COPY ["src/FourSeasons.Adapters.Rest/FourSeasons.Adapters.Rest.csproj", "src/FourSeasons.Adapters.Rest/"]

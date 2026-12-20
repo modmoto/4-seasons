@@ -15,6 +15,7 @@ builder.Services
     .AddMongo(mongo)
     .AddMongoSyncQueue(mongo);
 builder.Services.AddAssistantAccess();
+builder.Services.AddHostedService<PlantCatalogRefresh>();
 // dashboard only – jobs run in the sync process (no AddHangfireServer here)
 builder.Services.AddHangfire((sp, c) => c.UseStorage(sp.GetRequiredService<JobStorage>()));
 builder.Services.AddAppAuth(builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions(),

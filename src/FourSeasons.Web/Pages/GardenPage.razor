@@ -160,6 +160,10 @@ else
                         @if (item.Kind is ItemKind.Plant or ItemKind.Bed)
                         {
                             <label>Pflanze @SpeciesPicker(item.SpeciesId, id => _ = EditAsync(() => SetSpecies(item, id)))</label>
+                            @if (Species.Find(item.SpeciesId) is { } planted)
+                            {
+                                <PlantCard Species="planted" />
+                            }
                         }
                         @if (item.Kind == ItemKind.Plant)
                         {
@@ -311,7 +315,12 @@ else
                             <button type="button" class="@Active(_asBed)" @onclick="@(() => SetAsBedAsync(true))">Freiform-Fläche</button>
                         </div>
                         @IdeaTiles(true)
-                        @foreach (var group in Species.All.GroupBy(s => s.Shape))
+                        @if (_add is { Type: { } chosenType } && Species.Find(chosenType) is { } shown)
+                        {
+                            <PlantCard Species="shown" />
+                        }
+                        <ShopPlants Selected="@_add?.Type" OnPick="@(id => PickAsync(_asBed ? ItemKind.Bed : ItemKind.Plant, id))" />
+                        @foreach (var group in Species.BuiltIn.GroupBy(s => s.Shape))
                         {
                             <h3>@ShapeName(group.Key)</h3>
                             <div class="tiles">
@@ -553,6 +562,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        await Api.LoadPlantsAsync();
         try { _garden = await Api.GardenAsync(Id); }
         catch (HttpRequestException e) when (e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized)
         {
@@ -1027,11 +1037,7 @@ else
     }
 
     private static string Active(bool on) => on ? "" : "secondary";
-    // fixed list: the app does not ship the data of other cultures
-    private static readonly string[] Months =
-        ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-
-    private static string MonthName(int month) => Months[month - 1];
+    private static string MonthName(int month) => Month.Names[month - 1];
 
     private static string ShapeName(PlantShape shape) => shape switch
     {

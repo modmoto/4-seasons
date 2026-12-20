@@ -8,6 +8,11 @@ public sealed class RequestSurroundingsRefresh(ISyncQueue queue)
     public void Execute() => queue.RequestSurroundingsRefresh();
 }
 
+public sealed class RequestPlantSync(ISyncQueue queue)
+{
+    public void Execute() => queue.RequestPlantSync();
+}
+
 /// <summary>Runs in the sync process: neighbour buildings and streets follow the cadastre, the own plot stays.</summary>
 public sealed class RefreshSurroundings(ICadastre cadastre, IGardenRepository gardens)
 {

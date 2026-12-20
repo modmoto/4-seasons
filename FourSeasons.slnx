@@ -26,6 +26,7 @@
     <Project Path="tests/FourSeasons.Domain.Tests/FourSeasons.Domain.Tests.csproj" />
   </Folder>
   <Project Path="src/FourSeasons.Adapters.Geodata/FourSeasons.Adapters.Geodata.csproj" />
+  <Project Path="src/FourSeasons.Adapters.Mauk/FourSeasons.Adapters.Mauk.csproj" />
   <Project Path="src/FourSeasons.Adapters.Mcp/FourSeasons.Adapters.Mcp.csproj" />
   <Project Path="src/FourSeasons.Adapters.Mongo/FourSeasons.Adapters.Mongo.csproj" />
   <Project Path="src/FourSeasons.Adapters.Rest/FourSeasons.Adapters.Rest.csproj" />

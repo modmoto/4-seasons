@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\FourSeasons.Adapters.Mauk\FourSeasons.Adapters.Mauk.csproj" />
     <ProjectReference Include="..\..\src\FourSeasons.Application\FourSeasons.Application.csproj" />
   </ItemGroup>
 

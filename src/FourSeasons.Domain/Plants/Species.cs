@@ -10,11 +10,12 @@ public enum PlantShape { Tree, Conifer, Shrub, Perennial, Bulb, Grass, Climber, 
 public enum BloomShape { Daisy, Tulip, Trumpet, Rose, Anemone, Cluster, Spike, Bell, Ball, Star, Blossom, Plume }
 
 public sealed record Species(string Id, string Name, string Latin, PlantShape Shape, double Size, double Height,
-    int[] BloomMonths, string BloomColor, string LeafColor = "#5f8f3e", bool Evergreen = false, BloomShape? Flower = null)
+    int[] BloomMonths, string BloomColor, string LeafColor = "#5f8f3e", bool Evergreen = false, BloomShape? Flower = null,
+    PlantInfo? Info = null)
 {
     private const string Spring = "#8fbf4d";
 
-    public static readonly IReadOnlyList<Species> All =
+    public static readonly IReadOnlyList<Species> BuiltIn =
     [
         new("tree", "Baum", "unbestimmt", PlantShape.Tree, 4, 5, [], "#c9b458", "#4f7d35"),
         new("shrub", "Strauch", "unbestimmt", PlantShape.Shrub, 1.5, 1.5, [], "#c9b458", "#4a7336"),
@@ -75,7 +76,36 @@ public sealed record Species(string Id, string Name, string Latin, PlantShape Sh
         new("grass", "Ziergras", "Miscanthus", PlantShape.Grass, 0.8, 1.4, [8, 9, 10], "#d9c9a0", "#8fae55", Flower: BloomShape.Plume),
     ];
 
-    public static Species? Find(string? id) => All.FirstOrDefault(s => s.Id == id);
+    private static Catalogue _catalogue = new(BuiltIn);
+
+    /// <summary>The built-in species plus the imported ones.</summary>
+    public static IReadOnlyList<Species> All => _catalogue.All;
+
+    public static Species? Find(string? id) => id is null ? null : _catalogue.ById.GetValueOrDefault(id);
+
+    /// <summary>Replaces the imported species. Gardens keep referring to them by id.</summary>
+    public static void Import(IEnumerable<Species> plants) =>
+        _catalogue = new([.. BuiltIn, .. plants.OrderBy(p => p.Name, StringComparer.Ordinal)]);
+
+    /// <summary>The first word of the Latin name; the plants of one genus belong together.</summary>
+    public string Genus => Latin.Split(' ', 2)[0];
+
+    public string HornbachSearch =>
+        "https://www.hornbach.de/s/" + Uri.EscapeDataString(Latin is "" or "unbestimmt" ? Name : Latin);
+
+    /// <summary>Whether an imported plant fits the search of the palette; null means any.</summary>
+    public bool Matches(string? text, string? sun, int? month) =>
+        (string.IsNullOrWhiteSpace(text)
+            || Name.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase)
+            || Latin.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase))
+        && (string.IsNullOrEmpty(sun) || Info?.Sun.Contains(sun) == true)
+        && (month is not { } m || BloomMonths.Contains(m));
+
+    private sealed class Catalogue(IReadOnlyList<Species> all)
+    {
+        public IReadOnlyList<Species> All { get; } = all;
+        public Dictionary<string, Species> ById { get; } = all.DistinctBy(s => s.Id).ToDictionary(s => s.Id);
+    }
 
     /// <summary>What the plant looks like in a month (1–12) in Central Europe.</summary>
     public PlantLook In(int month, IReadOnlyList<int>? ownBloom = null, string? ownColor = null)
@@ -106,3 +136,8 @@ public sealed record Species(string Id, string Name, string Latin, PlantShape Sh
 
 /// <summary>Leaf colour (null: bare) and bloom colour (null: not flowering) of one month.</summary>
 public sealed record PlantLook(string? Leaf, string? Bloom, bool Hidden = false);
+
+/// <summary>What a shop tells about a plant. <paramref name="Offered"/> is false once the shop dropped it.</summary>
+public sealed record PlantInfo(string Url, string? Image, IReadOnlyList<string> Sun, string? Water = null,
+    string? PlantingTime = null, string? Soil = null, string? Dimensions = null, bool Hardy = false,
+    string? Description = null, bool Offered = true, bool EasyCare = false, string? Lifecycle = null);

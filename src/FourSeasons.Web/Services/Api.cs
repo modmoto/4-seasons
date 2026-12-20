@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using FourSeasons.Contracts;
 using FourSeasons.Domain.Gardens;
 using FourSeasons.Domain.Ideas;
+using FourSeasons.Domain.Plants;
 
 namespace FourSeasons.Web.Services;
 
@@ -101,6 +102,13 @@ public sealed class Api(HttpClient http)
         "data:image/jpeg;base64," + Convert.ToBase64String(await http.GetByteArrayAsync($"api/ideas/{id}/photo"));
 
     public async Task DeleteIdeaAsync(Guid id) => (await http.DeleteAsync($"api/ideas/{id}")).EnsureSuccessStatusCode();
+
+    /// <summary>Adds the shop's plants to the catalogue; without them the built-in ones remain.</summary>
+    public async Task LoadPlantsAsync()
+    {
+        try { Species.Import(await http.GetFromJsonAsync<List<Species>>("api/plants") ?? []); }
+        catch (Exception) { }
+    }
 
     public Task<MeDto?> MeAsync() => http.GetFromJsonAsync<MeDto>("api/me");
 

@@ -1,0 +1,51 @@
+@using FourSeasons.Domain.Plants
+
+<article class="plant-card">
+    @if (Species.Info?.Image is { } image)
+    {
+        <a href="@image" target="_blank" rel="noopener"><img src="@image" alt="@Species.Name" loading="lazy" referrerpolicy="no-referrer" /></a>
+    }
+    <strong>@Species.Name</strong>
+    <em>@Species.Latin</em>
+    @if (Species.Info is { } info)
+    {
+        <dl>
+            @foreach (var (label, value) in Facts(info))
+            {
+                <dt>@label</dt>
+                <dd>@value</dd>
+            }
+        </dl>
+        @if (info.Description is not null)
+        {
+            <p>@info.Description</p>
+        }
+        @if (!info.Offered)
+        {
+            <p class="muted">Mauk führt diese Pflanze nicht mehr.</p>
+        }
+    }
+    <p class="links">
+        @if (Species.Info is { Url: var url })
+        {
+            <a href="@url" target="_blank" rel="noopener">Bei Mauk ansehen</a>
+        }
+        <a href="@Species.HornbachSearch" target="_blank" rel="noopener">Bei Hornbach suchen</a>
+    </p>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Species Species { get; set; } = null!;
+
+    private IEnumerable<(string Label, string Value)> Facts(PlantInfo info) => new (string, string?)[]
+    {
+        ("Standort", string.Join(", ", info.Sun)),
+        ("Wasser", info.Water),
+        ("Wuchs", info.Dimensions),
+        ("Blüte", Species.BloomMonths.Length == 0 ? null
+            : string.Join(", ", Species.BloomMonths.Select(m => Month.Names[m - 1]))),
+        ("Pflanzzeit", info.PlantingTime),
+        ("Boden", info.Soil),
+        ("Winterhart", info.Hardy ? "ja" : null),
+    }.Where(f => !string.IsNullOrEmpty(f.Item2)).Select(f => (f.Item1, f.Item2!));
+}

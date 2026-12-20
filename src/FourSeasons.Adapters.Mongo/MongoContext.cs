@@ -22,6 +22,7 @@ internal sealed class MongoContext
         Gardens = db.GetCollection<GardenDoc>("gardens");
         CalendarLinks = db.GetCollection<CalendarLinkDoc>("calendar_links");
         Ideas = db.GetCollection<IdeaDoc>("ideas");
+        Plants = db.GetCollection<PlantDoc>("plants");
         Photos = new GridFSBucket(db, new GridFSBucketOptions { BucketName = "idea_photos" });
     }
 
@@ -32,6 +33,8 @@ internal sealed class MongoContext
     public IMongoCollection<IdeaDoc> Ideas { get; }
 
     public GridFSBucket Photos { get; }
+
+    public IMongoCollection<PlantDoc> Plants { get; }
 
     public async Task EnsureIndexesAsync()
     {

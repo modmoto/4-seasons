@@ -1,0 +1,60 @@
+@using FourSeasons.Domain.Plants
+
+<h3>Sortiment von Mauk</h3>
+@if (_offered.Count == 0)
+{
+    <p class="muted">Noch nicht geladen. Der Abruf läuft jede Nacht.</p>
+}
+else
+{
+    <div class="shop-search">
+        <input type="search" @bind="_text" @bind:event="oninput" placeholder="Name suchen" aria-label="Name suchen" />
+        <select @bind="_sun" aria-label="Standort">
+            <option value="">Jeder Standort</option>
+            <option value="Sonnig">Sonnig</option>
+            <option value="Halbschattig">Halbschattig</option>
+            <option value="Schattig">Schattig</option>
+        </select>
+        <select @bind="_month" aria-label="Blütemonat">
+            <option value="0">Jeder Monat</option>
+            @for (var m = 1; m <= 12; m++)
+            {
+                <option value="@m">Blüht im @Month.Names[m - 1]</option>
+            }
+        </select>
+        <label class="row"><input type="checkbox" @bind="_coverOnly" /> Nur Bodendecker</label>
+    </div>
+    var found = Found;
+    <p class="muted small">@found.Count Pflanzen@(found.Count > Shown ? $", {Shown} gezeigt. Suche genauer." : "")</p>
+    <div class="tiles photos">
+        @foreach (var species in found.Take(Shown))
+        {
+            <button type="button" @key="species.Id" class="tile @(Selected == species.Id ? "on" : "")"
+                    aria-pressed="@(Selected == species.Id)" title="@species.Latin" @onclick="@(() => OnPick.InvokeAsync(species.Id))">
+                @if (species.Info?.Image is { } image)
+                {
+                    <img src="@image" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                }
+                @species.Name
+            </button>
+        }
+    </div>
+}
+
+@code {
+    private const int Shown = 60;
+
+    [Parameter] public string? Selected { get; set; }
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+
+    private IReadOnlyList<Species> _offered = [];
+    private string _text = "";
+    private string _sun = "";
+    private int _month;
+    private bool _coverOnly;
+
+    protected override void OnParametersSet() => _offered = [.. Species.All.Where(s => s.Info is { Offered: true })];
+
+    private List<Species> Found => [.. _offered.Where(s => (!_coverOnly || s.Shape == PlantShape.GroundCover)
+        && s.Matches(_text, _sun, _month == 0 ? null : _month))];
+}

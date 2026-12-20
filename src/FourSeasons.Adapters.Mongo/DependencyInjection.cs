@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddScoped<IGardenRepository, GardenRepository>();
         services.AddScoped<ICalendarLinks, CalendarLinks>();
         services.AddScoped<IIdeaStore, IdeaStore>();
+        services.AddScoped<IPlantStore, PlantStore>();
         return services;
     }
 
