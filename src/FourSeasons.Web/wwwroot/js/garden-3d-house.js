@@ -105,7 +105,17 @@ function gable(parent, points, base, height, roofMat, wallMat, trim, gutter, kin
         if (kind !== 'Building') {
             const gutterAt = (a) => p(a, edge + side * 0.06, low - 0.1);
             tube(parent, gutterAt(a0 - verge), gutterAt(a1 + verge), 0.06, gutter);
-            for (const a of [a0 + 0.2, a1 - 0.2]) tube(parent, gutterAt(a), p(a, mid + side * (half + 0.08), base), 0.045, gutter);
+            for (const a of [a0 + 0.2, a1 - 0.2]) {
+                // out of the gutter, back under the eaves to the wall, then down along it
+                const wallSide = mid + side * (half + 0.08), bend = low - 0.26;
+                const run = [gutterAt(a), p(a, edge + side * 0.06, bend), p(a, wallSide, bend - 0.4), p(a, wallSide, base)];
+                for (let i = 1; i < run.length; i++) tube(parent, run[i - 1], run[i], 0.045, gutter);
+                for (const elbow of run.slice(1, 3)) {
+                    const joint = new THREE.Mesh(new THREE.SphereGeometry(0.047, 10, 8), gutter);
+                    joint.position.copy(elbow);
+                    parent.add(joint);
+                }
+            }
         }
     }
     tube(parent, p(a0 - verge, mid, ridge + 0.02), p(a1 + verge, mid, ridge + 0.02), 0.09, roofMat);
