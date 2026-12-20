@@ -1,7 +1,8 @@
 import * as THREE from '../lib/three/three.module.js';
 
-// below a real eye height: on a flat screen a true one feels too tall
-const EYE = 1.4;
+const EYE = 1.6;
+// on a flat screen true measures look small, so the surroundings are enlarged; the user can change it
+const SIZE = { key: 'garden-3d-size', standard: 1.3, min: 1, max: 2 };
 // degrees across the screen: a wider view makes everything look small
 const VIEW = 62;
 const vertical = aspect => Math.min(55, 2 * Math.atan(Math.tan(VIEW * Math.PI / 360) / aspect) * 180 / Math.PI);
@@ -374,6 +375,32 @@ export function create(host) {
     }
     host.appendChild(pad);
 
+    let size = Number(localStorage.getItem(SIZE.key)) || SIZE.standard;
+    const sizer = document.createElement('label');
+    sizer.className = 'sizer';
+    const slider = Object.assign(document.createElement('input'), { type: 'range', min: SIZE.min, max: SIZE.max, step: 0.1, value: size });
+    slider.addEventListener('input', () => {
+        camera.position.x *= slider.value / size;
+        camera.position.z *= slider.value / size;
+        size = Number(slider.value);
+        localStorage.setItem(SIZE.key, size);
+        enlarge();
+    });
+    sizer.append('Größe der Umgebung', slider);
+    host.appendChild(sizer);
+
+    // lamps keep their reach relative to the scaled garden
+    function enlarge() {
+        if (!world) return;
+        world.scale.setScalar(size);
+        world.traverse(o => {
+            if (!o.isPointLight) return;
+            o.userData.base ??= { distance: o.distance, intensity: o.intensity };
+            o.distance = o.userData.base.distance * size;
+            o.intensity = o.userData.base.intensity * size ** o.decay;
+        });
+    }
+
     const canvas = renderer.domElement;
     canvas.addEventListener('keydown', e => { if (keys[e.code]) { e.preventDefault(); pressed.add(keys[e.code]); } });
     canvas.addEventListener('keyup', e => pressed.delete(keys[e.code]));
@@ -392,7 +419,7 @@ export function create(host) {
         frame = requestAnimationFrame(tick);
         const step = Math.min((time - last) / 1000, 0.1);
         last = time;
-        const speed = 3 * step;
+        const speed = 3 * step * size;
         if (pressed.has('turnLeft')) yaw += 1.8 * step;
         if (pressed.has('turnRight')) yaw -= 1.8 * step;
         const ahead = (pressed.has('forward') ? 1 : 0) - (pressed.has('back') ? 1 : 0);
@@ -419,7 +446,7 @@ export function create(host) {
         const distance = p => Math.min(...streets.map(s => Math.hypot(s.x - p.x, s.y - p.y)), 1e9);
         const corner = [...ring].sort((a, b) => distance(a) - distance(b))[0];
         const start = { x: corner.x + (centre.x - corner.x) * 0.15, y: corner.y + (centre.y - corner.y) * 0.15 };
-        camera.position.copy(at(start.x, start.y, EYE));
+        camera.position.copy(at(start.x * size, start.y * size, EYE));
         yaw = Math.atan2(-(centre.x - start.x), centre.y - start.y);
         placed = true;
     }
@@ -440,6 +467,7 @@ export function create(host) {
             if (world) dispose(world);
             world = build(data);
             scene.add(world);
+            enlarge();
             const winter = data.month <= 2 || data.month >= 11;
             scene.background = new THREE.Color(data.night ? '#0b1026' : winter ? '#c6d0da' : '#a9d4f5');
             sky.intensity = data.night ? 0.22 : 1.6;
