@@ -38,12 +38,16 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - ASP.NET + Blazor WebAssembly, hexagonal, MongoDB, Login über IdentityServer.
 - `Domain`: Geometrie, Garden, Species, Monatsbild.
 - 2D: SVG (`wwwroot/js/garden-plan.js`). 3D: Three.js (`wwwroot/js/garden-3d.js`, Bibliothek in `wwwroot/lib/three`).
-- 3D-Licht (`wwwroot/js/garden-3d-light.js`): eigener Himmel als Umgebungslicht, weiche Sonnenschatten, eigene
-  Umgebungsverdeckung ohne Zusatzbibliothek. Gezeichnet wird nur, wenn sich das Bild ändert.
+- 3D-Licht (`wwwroot/js/garden-3d-light.js`): eigener Himmel mit Wolken und fernen Hügeln als Umgebungslicht,
+  Nachmittagssonne aus Südwest mit weichen Schatten, eigene Umgebungsverdeckung, Glühen heller Stellen (Bloom),
+  ACES-Tone-Mapping und leichte Farbkorrektur, ohne Zusatzbibliothek. Gezeichnet wird nur, wenn sich das Bild ändert.
 - 3D-Oberflächen (`wwwroot/js/garden-3d-surfaces.js`): CC0-Fotos aus `wwwroot/textures`, eingefärbt auf die Farbe aus
   dem Katalog. Ohne Bild bleibt die einfache Farbe.
-- 3D-Pflanzen (`garden-3d-plants.js`): im Code gewachsen, mit CC0-Blattfotos und Rinde. Fertige Baum-Modelle sind zu
+- 3D-Pflanzen (`garden-3d-plants.js`): im Code gewachsen. Kronen aus Zweigen, die beim Laden aus CC0-Blattfotos
+  gezeichnet werden; Blattform je Art fest (aus Name und Farbe), innen dunkler als außen. Fertige Baum-Modelle sind zu
   schwer für den Browser und zeigen weder Monat noch Blütenfarbe.
+- 3D-Rasen (`garden-3d-grass.js`): einzelne Halme auf dem Rasen, höher in der Blumenwiese; keine unter Belägen,
+  Beeten, Gebäuden und festen Objekten. Ringsum stehen Bäume in Gruppen, damit der Garten nicht auf leerer Ebene steht.
 - 3D-Möbel (`garden-3d-models.js`): glTF (CC0) für Stuhl, Tisch, Bank, Regentonne. Fehlt ein Modell oder Foto,
   bleibt der Grundkörper.
 - .NET hält das Modell. JavaScript zeichnet und meldet Änderungen.

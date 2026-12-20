@@ -3,6 +3,7 @@ import { lighting } from './garden-3d-light.js';
 import { dress } from './garden-3d-surfaces.js';
 import { loadPlants, plantsLoaded, planting } from './garden-3d-plants.js';
 import { loadModels, model } from './garden-3d-models.js';
+import { lawn, patches } from './garden-3d-grass.js';
 
 const EYE = 1.6;
 // on a flat screen true measures look small, so the surroundings are enlarged
@@ -229,6 +230,38 @@ function inside(points, x, y) {
     }, false);
 }
 
+function near(points, x, y, margin) {
+    return inside(points, x, y) || points.some((a, i) => {
+        const b = points[(i + 1) % points.length], dx = b.x - a.x, dy = b.y - a.y;
+        const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(a.x + dx * t - x, a.y + dy * t - y) < margin;
+    });
+}
+
+// woods and single trees around everything drawn, so that the garden does not stand on an empty plain
+function surroundings(world, scene, night, winter) {
+    const points = [...scene.boundary, ...scene.items.filter(i => i.kind !== 'Street').flatMap(i => i.points)];
+    const cx = points.reduce((s, p) => s + p.x, 0) / points.length, cy = points.reduce((s, p) => s + p.y, 0) / points.length;
+    const reach = Math.max(...points.map(p => Math.hypot(p.x - cx, p.y - cy)));
+    const streets = scene.items.filter(i => i.kind === 'Street').map(i => i.points);
+    const rnd = random(seedOf(scene.boundary.map(p => `${p.x}${p.y}`).join()) + 3);
+    const far = planting(night), greens = ['#4d6e36', '#5a7a3a', '#42612f', '#66843f', '#55703c'];
+    for (let wood = 0; wood < 24; wood++) {
+        const a = rnd() * Math.PI * 2, d = reach + 12 + rnd() * 60, trees = 1 + Math.floor(rnd() * 6);
+        for (let k = 0; k < trees; k++) {
+            const x = cx + Math.cos(a) * d + (rnd() - 0.5) * 14, y = cy + Math.sin(a) * d + (rnd() - 0.5) * 14;
+            if (Math.hypot(x - cx, y - cy) < reach + 8 || streets.some(s => near(s, x, y, 5))) continue;
+            const conifer = rnd() < 0.2, size = 4 + rnd() * 5;
+            far.add({ shape: conifer ? 'Conifer' : 'Tree', name: `far${k % 3}`, leaf: winter && !conifer ? null : greens[Math.floor(rnd() * 5)],
+                bloom: null, detail: 0.75 }, at(x, y), size, size * (1.1 + rnd() * 0.5), rnd);
+        }
+    }
+    const group = new THREE.Group();
+    far.into(group);
+    group.traverse(o => o.userData.far = true);
+    world.add(group);
+}
+
 // small flowers strewn over the grass
 function meadow(parent, item, lift) {
     const xs = item.points.map(p => p.x), ys = item.points.map(p => p.y), rnd = random(seedOf(item.id));
@@ -373,6 +406,15 @@ function gate(group, item, main, wood, dark) {
             knob(door, inner / 2 - 0.09, h * 0.52);
         }
     }
+}
+
+// things that cover the grass beneath them
+const SOLID = new Set(['garden-house', 'greenhouse', 'pool', 'raised-bed', 'sandbox', 'compost', 'fountain']);
+
+function footprint(item) {
+    const [p] = item.points, turn = -item.rotation * Math.PI / 180, w = item.size / 2, d = (item.depth || item.size) / 2;
+    return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, z]) =>
+        ({ x: p.x + x * Math.cos(turn) - z * Math.sin(turn), y: p.y - (x * Math.sin(turn) + z * Math.cos(turn)) }));
 }
 
 function furnishing(world, item, night) {
@@ -550,9 +592,11 @@ function build(scene, redraw) {
     world.userData.rise = rise;
     const night = scene.night;
     const winter = scene.month <= 2 || scene.month === 12;
-    const earth = mesh(world, new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), skinned('#8a9470', 'grass'), v(0, -0.03, 0));
+    const earth = mesh(world, new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), skinned('#7f975c', 'grass'), v(0, -0.03, 0));
     earth.name = 'ground';
-    area(world, scene.boundary, 0, skinned(winter ? '#8f9c6a' : scene.month >= 10 ? '#8c9c58' : '#79a851', 'grass'), 0);
+    const turf = winter ? '#8f9c6a' : scene.month >= 10 ? '#8c9c58' : '#76a04f';
+    area(world, scene.boundary, 0, skinned(turf, 'grass'), 0);
+    world.traverse(o => o.isMesh && patches(o.material));
 
     fence(world, scene.boundary, scene.fence,
         scene.items.filter(i => i.gate));
@@ -597,6 +641,12 @@ function build(scene, redraw) {
         }
     }
     grown?.into(world);
+    const covered = scene.items.filter(i => i.points.length > 2 && !(i.kind === 'Surface' && i.type === 'meadow') && i.kind !== 'Annex')
+        .map(i => i.points).concat(scene.items.filter(i => i.kind === 'Object' && SOLID.has(i.type)).map(footprint));
+    const blades = lawn(scene.boundary, covered, scene.items.filter(i => i.type === 'meadow').map(i => i.points),
+        turf, (x, north) => rise(x, north), random(seedOf(scene.boundary.map(p => `${p.x}${p.y}`).join())));
+    if (blades) world.add(blades);
+    if (grown) surroundings(world, scene, night, winter);
     if (scene.relief)
         world.traverse(o => {
             // flat ground lies in the world itself: lawn, surfaces, streets and the land around
@@ -606,7 +656,8 @@ function build(scene, redraw) {
     world.traverse(o => {
         if (!o.isMesh) return;
         // flat areas and see-through panes throw no shadow
-        o.castShadow = o.geometry.type !== 'ShapeGeometry' && !o.geometry.userData.flat && !o.material.transparent && !o.material.isMeshBasicMaterial;
+        o.castShadow = o.geometry.type !== 'ShapeGeometry' && !o.geometry.userData.flat && !o.material.transparent && !o.material.isMeshBasicMaterial
+            && !o.userData.far;
         o.receiveShadow = true;
     });
     dress(world, redraw);

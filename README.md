@@ -12,8 +12,10 @@ Textures in `src/FourSeasons.Web/wwwroot/textures` (all CC0, shrunk to 512 px):
 [brown_mud_03](https://polyhaven.com/a/brown_mud_03), [sand_01](https://polyhaven.com/a/sand_01),
 [white_rough_plaster](https://polyhaven.com/a/white_rough_plaster), [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02),
 [grey_roof_tiles_02](https://polyhaven.com/a/grey_roof_tiles_02), [asphalt_02](https://polyhaven.com/a/asphalt_02).
-Plants use leaves [LeafSet004](https://ambientcg.com/view?id=LeafSet004) and
-[LeafSet019](https://ambientcg.com/view?id=LeafSet019) (ambientCG) and the bark
+Plants use leaves [LeafSet002](https://ambientcg.com/view?id=LeafSet002), [LeafSet004](https://ambientcg.com/view?id=LeafSet004),
+[LeafSet011](https://ambientcg.com/view?id=LeafSet011), [LeafSet016](https://ambientcg.com/view?id=LeafSet016),
+[LeafSet018](https://ambientcg.com/view?id=LeafSet018) and [LeafSet019](https://ambientcg.com/view?id=LeafSet019) (ambientCG),
+the fir twigs of [fir_tree_01](https://polyhaven.com/a/fir_tree_01) and the bark
 [bark_brown_02](https://polyhaven.com/a/bark_brown_02) (Poly Haven).
 
 Models in `wwwroot/models` (CC0, Poly Haven):
