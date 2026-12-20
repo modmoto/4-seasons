@@ -229,6 +229,30 @@ function furnishing(world, item, night) {
         for (const x of [-1, 1]) for (const z of [-1, 1]) box(mat, x * (w / 2 - 0.05), 0, z * (d / 2 - 0.05), 0.07, height, 0.07);
     };
     switch (item.type) {
+        case 'metal-gate': {
+            const spring = h - w / 2 + 0.1, radius = w / 2 - 0.1;
+            for (const x of [-1, 1]) {
+                box(main, x * (w / 2 - 0.05), 0, 0, 0.1, spring, 0.1);
+                mesh(group, new THREE.SphereGeometry(0.09, 16, 12), main, v(x * (w / 2 - 0.05), spring + 0.08, 0));
+            }
+            // round top with bars reaching up into it, and a ring in the middle
+            const arch = new THREE.TorusGeometry(radius, 0.035, 8, 32, Math.PI);
+            mesh(group, arch, main, v(0, spring - 0.1, 0));
+            for (let x = -radius + 0.11; x < radius; x += 0.13)
+                box(main, x, 0.08, 0, 0.025, spring - 0.18 + Math.sqrt(radius * radius - x * x), 0.025);
+            for (const y of [0.12, spring - 0.15]) box(main, 0, y, 0, radius * 2, 0.05, 0.04);
+            mesh(group, new THREE.TorusGeometry(0.17, 0.02, 8, 24), material('#c9a227'), v(0, spring * 0.62, 0.035));
+            break;
+        }
+        case 'wooden-door':
+            for (const x of [-1, 1]) box(wood, x * (w / 2 - 0.05), 0, 0, 0.1, h, 0.14);
+            box(wood, 0, h, 0, w + 0.14, 0.1, 0.18);
+            for (let i = 0; i < 6; i++)
+                box(main, -w / 2 + 0.1 + (i + 0.5) * (w - 0.2) / 6, 0.04, 0, (w - 0.2) / 6 - 0.008, h - 0.05, 0.05);
+            for (const y of [0.3, h - 0.35]) box(wood, 0, y, 0, w - 0.2, 0.1, 0.09);
+            mesh(group, new THREE.SphereGeometry(0.035, 12, 8), dark, v(w / 2 - 0.19, h * 0.52, 0.07));
+            mesh(group, new THREE.SphereGeometry(0.035, 12, 8), dark, v(w / 2 - 0.19, h * 0.52, -0.07));
+            break;
         case 'chair': case 'bench':
             legs(h * 0.5, dark);
             box(main, 0, h * 0.5, 0, w, 0.06, d);
@@ -334,7 +358,7 @@ function annex(world, item, night) {
 }
 
 // along the boundary; "none" leaves it open
-function fence(world, ring, type) {
+function fence(world, ring, type, gates) {
     if (type === 'none') return;
     const wood = material('#8b7355'), dark = material(type === 'metal' ? '#2f3338' : '#7a5a3c');
     const box = new THREE.BoxGeometry(1, 1, 1);
@@ -345,21 +369,33 @@ function fence(world, ring, type) {
             const m = mesh(world, box, mat, at(a.x + (b.x - a.x) * s / length, a.y + (b.y - a.y) * s / length, up), v(width, height, depth));
             m.rotation.set(0, turn, lean, 'YZX');
         };
-        const every = (step, place) => { for (let s = step / 2; s < length; s += step) place(s); };
-        if (type === 'boards') {
-            every(0.19, s => part(s, 0.6, 0.16, 1.2, 0.04, dark));
-            every(2, s => part(s, 0.65, 0.12, 1.3, 0.12, wood));
-        } else if (type === 'cross') {
-            every(0.3, s => [-0.7, 0.7].forEach(lean => part(s, 0.45, 0.05, 1.05, 0.025, wood, lean)));
-            part(length / 2, 0.82, length, 0.06, 0.05, wood);
-            every(2, s => part(s, 0.45, 0.09, 0.9, 0.09, dark));
-        } else if (type === 'metal') {
-            every(0.13, s => part(s, 0.6, 0.02, 1.15, 0.02, dark));
-            for (const up of [0.12, 1.08]) part(length / 2, up, length, 0.04, 0.03, dark);
-            every(2.5, s => part(s, 0.65, 0.07, 1.3, 0.07, dark));
-        } else {
-            part(length / 2, 0.8, length, 0.08, 0.05, wood);
-            every(2, s => part(s, 0.45, 0.08, 0.9, 0.08, wood));
+        // the stretches of this side that no gate takes up
+        let spans = [[0, length]];
+        for (const gate of gates) {
+            const p = gate.points[0], ux = (b.x - a.x) / length, uy = (b.y - a.y) / length;
+            const along = (p.x - a.x) * ux + (p.y - a.y) * uy, off = Math.abs((p.y - a.y) * ux - (p.x - a.x) * uy);
+            if (off > 0.1 || along < 0 || along > length) continue;
+            const from = along - gate.size / 2, to = along + gate.size / 2;
+            spans = spans.flatMap(([s, e]) => [[s, Math.min(e, from)], [Math.max(s, to), e]]).filter(([s, e]) => e - s > 0.05);
+        }
+        for (const [from, to] of spans) {
+            const every = (step, place) => { for (let s = from + Math.min(step, to - from) / 2; s < to; s += step) place(s); };
+            const beam = (up, height, depth, mat) => part((from + to) / 2, up, to - from, height, depth, mat);
+            if (type === 'boards') {
+                every(0.19, s => part(s, 0.6, 0.16, 1.2, 0.04, dark));
+                every(2, s => part(s, 0.65, 0.12, 1.3, 0.12, wood));
+            } else if (type === 'cross') {
+                every(0.3, s => [-0.7, 0.7].forEach(lean => part(s, 0.45, 0.05, 1.05, 0.025, wood, lean)));
+                beam(0.82, 0.06, 0.05, wood);
+                every(2, s => part(s, 0.45, 0.09, 0.9, 0.09, dark));
+            } else if (type === 'metal') {
+                every(0.13, s => part(s, 0.6, 0.02, 1.15, 0.02, dark));
+                for (const up of [0.12, 1.08]) beam(up, 0.04, 0.03, dark);
+                every(2.5, s => part(s, 0.65, 0.07, 1.3, 0.07, dark));
+            } else {
+                beam(0.8, 0.08, 0.05, wood);
+                every(2, s => part(s, 0.45, 0.08, 0.9, 0.08, wood));
+            }
         }
     });
 }
@@ -372,7 +408,8 @@ function build(scene) {
     earth.name = 'ground';
     area(world, scene.boundary, 0, material(winter ? '#8f9c6a' : scene.month >= 10 ? '#8c9c58' : '#79a851'), 0);
 
-    fence(world, scene.boundary, scene.fence);
+    fence(world, scene.boundary, scene.fence,
+        scene.items.filter(i => i.type === 'metal-gate' || i.type === 'wooden-door'));
 
     const houses = { House: ['#e8ddc8', '#8a4b3b'], NeighbourBuilding: ['#d8d3ca', '#6f6a66'], Garage: ['#b9bec4', '#777d84'], Building: ['#a9825c', '#5e4a38'] };
     let lamps = 0, layer = 0;

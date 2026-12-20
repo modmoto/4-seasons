@@ -1,3 +1,4 @@
+using FourSeasons.Domain.Catalog;
 using System.Text.Json.Serialization;
 using FourSeasons.Domain.Care;
 using FourSeasons.Domain.Common;
@@ -195,6 +196,31 @@ public sealed class Garden : IJsonOnDeserialized
     {
         foreach (var item in Chosen(ids))
             item.Points = [.. item.Points.Select(p => new Point(Math.Round(p.X + east, 2), Math.Round(p.Y + north, 2)))];
+    }
+
+    /// <summary>Gates close to the boundary move onto it and turn along that side.</summary>
+    public void SnapGates()
+    {
+        foreach (var gate in Items.Where(i => i.Kind == ItemKind.Object && Furnishing.Find(i.Type)?.Gate == true))
+        {
+            var at = gate.Points[0];
+            var best = double.MaxValue;
+            for (var i = 0; i < Boundary.Count; i++)
+            {
+                var (a, b) = (Boundary[i], Boundary[(i + 1) % Boundary.Count]);
+                var (dx, dy) = (b.X - a.X, b.Y - a.Y);
+                var length = Math.Sqrt(dx * dx + dy * dy);
+                if (length < gate.Size) continue;
+                // metres along the side, keeping the whole gate on it
+                var along = Math.Clamp(((at.X - a.X) * dx + (at.Y - a.Y) * dy) / length, gate.Size / 2, length - gate.Size / 2);
+                var on = new Point(Math.Round(a.X + dx * along / length, 2), Math.Round(a.Y + dy * along / length, 2));
+                var distance = Math.Sqrt((on.X - at.X) * (on.X - at.X) + (on.Y - at.Y) * (on.Y - at.Y));
+                if (distance >= Math.Min(best, 2)) continue;
+                best = distance;
+                gate.Points = [on];
+                gate.Rotation = Math.Round((Math.Atan2(dy, dx) * 180 / Math.PI + 360) % 360, 1);
+            }
+        }
     }
 
     private IEnumerable<Item> Chosen(IReadOnlyCollection<Guid> ids) => Items.Where(i => ids.Contains(i.Id) && !i.IsSurrounding);

@@ -22,6 +22,18 @@ public class VariantTests
     }
 
     [Fact]
+    public void A_gate_near_the_boundary_snaps_into_it()
+    {
+        var garden = new Garden { Boundary = [new(0, 0), new(10, 0), new(10, 10), new(0, 10)] };
+        garden.Items.Add(new Item { Kind = ItemKind.Object, Type = "metal-gate", Size = 1.4, Points = [new(9.6, 4)] });
+
+        garden.SnapGates();
+
+        Assert.Equal(new Point(10, 4), garden.Items[0].Points[0]);
+        Assert.Equal(90, garden.Items[0].Rotation);
+    }
+
+    [Fact]
     public void A_variant_remembers_the_fence()
     {
         var garden = OnePlant();

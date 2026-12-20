@@ -110,6 +110,7 @@ public sealed class GardenAssistant(IGardenRepository gardens)
             var garden = await gardens.GetAsync(owner, gardenId, ct) ?? throw new DomainException("Diesen Garten gibt es nicht.");
             List<Item> added = [.. change(garden)];
             garden.Items.AddRange(added);
+            garden.SnapGates();
             garden.Revision++;
             garden.Validate();
             await gardens.SaveAsync(owner, garden, ct);

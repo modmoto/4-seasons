@@ -46,6 +46,7 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Login ist an. Jeder User sieht nur die eigenen Gärten und kann mehrere anlegen. `AUTH_OPEN=true` schaltet ihn ab (nur lokal nutzen).
 - Oberfläche: grünes Garten-Design. Plan mit Tool-Fenster rechts (Tools, Palette, Properties, Layers).
 - **Zaun**: eine Art je Garten (Holz, Bretter, Kreuzmuster, Metall) oder kein Zaun. Varianten speichern sie mit.
+- **Tore**: Metalltor und Holztür sind Objekte. Nah an der Grenze rasten sie ein, der Zaun lässt dort eine Lücke.
 - **Am Haus**: Balkon, Veranda, Überhang und Wintergarten sind gezeichnete Flächen mit Unterkante und Höhe.
 - **Gruppen**: Shift-Klick oder Shift-Rahmen wählt mehrere Dinge. Gruppierte Dinge verschiebt der User zusammen.
 - **Varianten**: Der User speichert den Plan unter einem Namen. Eine Variante ist das „Vorher“. Laden ersetzt den Plan.

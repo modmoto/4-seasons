@@ -811,6 +811,7 @@ else
     {
         _undo.Push(JsonSerializer.Serialize(_garden, Json));
         change();
+        _garden!.SnapGates();
         if (Selected is { } edited) (edited.Detected, edited.Suggested) = (false, false); // corrected by hand: accepted and kept
         await DrawAsync();
         _ = SaveSoonAsync();

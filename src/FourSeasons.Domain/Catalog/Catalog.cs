@@ -26,7 +26,7 @@ public sealed record Surface(string Id, string Name, string Color)
 
 /// <summary>Furniture and structures; sizes in metres.</summary>
 public sealed record Furnishing(string Id, string Name, double Width, double Depth, double Height, string Color,
-    bool Round = false)
+    bool Round = false, bool Gate = false)
 {
     public static readonly IReadOnlyList<Furnishing> All =
     [
@@ -46,6 +46,8 @@ public sealed record Furnishing(string Id, string Name, double Width, double Dep
         new("trampoline", "Trampolin", 3, 3, 0.9, "#2d3348", true),
         new("pool", "Pool", 3, 3, 0.8, "#4aa8e0", true),
         new("swing", "Schaukel", 2.4, 1.6, 2.2, "#7a6a55"),
+        new("metal-gate", "Metalltor", 1.4, 0.15, 2.1, "#2f3338", Gate: true),
+        new("wooden-door", "Holztür", 1.1, 0.15, 1.9, "#8a5a32", Gate: true),
     ];
 
     public static Furnishing? Find(string? id) => All.FirstOrDefault(f => f.Id == id);
