@@ -15,8 +15,14 @@ else
             <button type="button" class="chip @(BloomsNow ? "on" : "")" aria-pressed="@BloomsNow" @onclick="ToggleNow">Blüht jetzt</button>
             <button type="button" class="chip @(Filter.EasyCare ? "on" : "")" aria-pressed="@Filter.EasyCare"
                     @onclick="@(() => Filter.EasyCare = !Filter.EasyCare)">Pflegeleicht</button>
-            <button type="button" class="chip @(Filter.Sun.Contains("Sonnig") ? "on" : "")" aria-pressed="@Filter.Sun.Contains("Sonnig")"
-                    @onclick="@(() => PlantFilter.Toggle(Filter.Sun, "Sonnig"))">Sonne</button>
+        </div>
+        <div class="chips groups" role="group" aria-label="Art">
+            @foreach (var shape in PlantLabels.Groups)
+            {
+                var value = shape;
+                <button type="button" class="chip @(Filter.Shapes.Contains(value) ? "on" : "")" aria-pressed="@Filter.Shapes.Contains(value)"
+                        @onclick="@(() => PlantFilter.Toggle(Filter.Shapes, value))">@PlantLabels.Shape(value)</button>
+            }
         </div>
         <button type="button" class="secondary" @onclick="OnOpenBrowser">Erweiterte Suche</button>
     </div>

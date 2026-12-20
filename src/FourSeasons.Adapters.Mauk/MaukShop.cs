@@ -9,18 +9,24 @@ internal sealed partial class MaukShop(HttpClient http) : IPlantSource
 {
     public const string Address = "https://mauk-gartenwelt.de/";
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(500);
-    private static readonly (string Path, bool Bulb)[] Categories =
+    // a plant in several groups belongs to the first one listed here
+    private static readonly (string Path, string Category)[] Categories =
     [
-        ("pflanzenlexikon/zwiebel-und-knollenpflanzen", true),
-        ("pflanzenlexikon/stauden", false),
-        ("pflanzenlexikon/beet-und-balkon", false),
+        ("kletterpflanzen", MaukPage.Climber), ("kraeuter", MaukPage.Herb), ("graeser", MaukPage.Grass),
+        ("bambus", MaukPage.Grass), ("rosen", MaukPage.Rose), ("rhododendron-und-azaleen", MaukPage.Woody),
+        ("heide", MaukPage.Woody), ("obst", MaukPage.Woody), ("nadelgehoelze", MaukPage.Conifer),
+        ("laubgehoelze", MaukPage.Woody), ("farne", MaukPage.Fern), ("zwiebel-und-knollenpflanzen", MaukPage.Bulb),
+        ("beet-und-balkon", MaukPage.Flower), ("stauden", MaukPage.Flower),
     ];
+
+    public int Version => MaukPage.Version;
 
     public async Task<IReadOnlyList<PlantListing>> ListAsync(CancellationToken ct = default)
     {
         var all = new List<PlantListing>();
-        foreach (var (path, bulb) in Categories)
+        foreach (var (name, category) in Categories)
         {
+            var path = "pflanzenlexikon/" + name;
             await Task.Delay(Pause, ct);
             // the request the page itself sends to fill its list, with one page holding everything
             using var form = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -40,7 +46,7 @@ internal sealed partial class MaukShop(HttpClient http) : IPlantSource
             var keys = Keys(await response.Content.ReadAsStringAsync(ct));
             // a missing category must not look like dropped plants
             if (keys.Count == 0) throw new HttpRequestException($"No plants under {path}.");
-            all.AddRange(keys.Select(k => new PlantListing(k, bulb)));
+            all.AddRange(keys.Select(k => new PlantListing(k, category)));
         }
         return [.. all.DistinctBy(l => l.Key)];
     }

@@ -21,7 +21,7 @@ public class PlantTests
     [Fact]
     public void Reads_a_plant_from_the_article_page()
     {
-        var plant = MaukPage.Read(Page, new("test-aster", false))!;
+        var plant = MaukPage.Read(Page, new("test-aster", "flower"))!;
 
         Assert.Equal("Aster exempli 'Probe'", plant.Latin);
         Assert.Equal([11, 12, 1], plant.BloomMonths);
@@ -54,11 +54,12 @@ public class PlantTests
 
     private sealed class Shop : IPlantSource
     {
+        public int Version => 1;
         public string[] Keys = [];
         public int Fetches;
 
         public Task<IReadOnlyList<PlantListing>> ListAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<PlantListing>>([.. Keys.Select(k => new PlantListing(k, false))]);
+            Task.FromResult<IReadOnlyList<PlantListing>>([.. Keys.Select(k => new PlantListing(k, "flower"))]);
 
         public Task<Species?> FetchAsync(PlantListing listing, CancellationToken ct = default)
         {

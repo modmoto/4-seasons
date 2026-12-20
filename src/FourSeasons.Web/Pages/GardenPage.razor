@@ -323,18 +323,6 @@ else
                         <ShopPlants Filter="_filter" Favorites="_garden!.Favorites" Selected="@_add?.Type"
                                     OnPick="@(id => PickAsync(_asBed ? ItemKind.Bed : ItemKind.Plant, id))"
                                     OnToggleFavorite="ToggleFavoriteAsync" OnOpenBrowser="@(() => _browsing = true)" />
-                        @foreach (var group in Species.BuiltIn.GroupBy(s => s.Shape))
-                        {
-                            <h3>@ShapeName(group.Key)</h3>
-                            <div class="tiles">
-                                @foreach (var species in group)
-                                {
-                                    var bloomColor = species.BloomMonths.Length > 0 ? species.BloomColor : species.LeafColor;
-                                    @Tile(_asBed ? ItemKind.Bed : ItemKind.Plant, species.Id, species.Name,
-                                        $"background:{bloomColor};border-color:{species.LeafColor}", "plant")
-                                }
-                            </div>
-                        }
                     }
                     else if (_category == "Objects" && !_before)
                     {
@@ -1063,21 +1051,18 @@ else
     private static string Active(bool on) => on ? "" : "secondary";
     private static string MonthName(int month) => Month.Names[month - 1];
 
-    private static string ShapeName(PlantShape shape) => shape switch
+    private static string ShapeName(PlantShape shape) => PlantLabels.Shape(shape);
+
+    // the plants of the same genus, so that a peony can become another peony; the old built-in kinds only stay for old gardens
+    private static IEnumerable<Species> SpeciesChoices(string? current)
     {
-        PlantShape.Tree => "Bäume",
-        PlantShape.Conifer => "Nadelbäume",
-        PlantShape.Shrub => "Sträucher",
-        PlantShape.Perennial => "Blumen und Kräuter",
-        PlantShape.Bulb => "Zwiebelblumen",
-        PlantShape.Grass => "Gräser",
-        PlantShape.Climber => "Kletterpflanzen",
-        _ => "Bodendecker",
-    };
+        var now = Species.Find(current);
+        return Species.All.Where(s => s.Id == current || now is not null && s.Info is { Offered: true } && s.Genus == now.Genus);
+    }
 
     private RenderFragment SpeciesPicker(string? value, Action<string> choose) =>
         @<select value="@value" @onchange="@(e => choose((string)e.Value!))" aria-label="Pflanze">
-            @foreach (var group in Species.All.GroupBy(s => s.Shape))
+            @foreach (var group in SpeciesChoices(value).GroupBy(s => s.Shape))
             {
                 <optgroup label="@ShapeName(group.Key)">
                     @foreach (var species in group)

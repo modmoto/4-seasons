@@ -77,7 +77,7 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - **Pflegekalender**: Jede Species bringt Aufgaben mit (`Domain/Care`), der User ändert sie je Pflanze. Abo als iCal unter `/calendar/<token>.ics`, für alle Gärten des Users, ohne Adresse. Google ignoriert laut Nutzerberichten Erinnerungen aus Abos.
 - **Erkennung** ohne KI: Farbe, Vegetationsindex (Infrarot-Luftbild CIR) und Rauigkeit ergeben Bodenbeläge und Bäume (`Domain/Detection`). Läuft beim Anlegen und auf Knopfdruck. Nur ein Vorschlag.
 - **Mein Standort** füllt das Adressfeld aus dem Standort des Geräts. Der User prüft die Hausnummer und legt den Garten an.
-- **Pflanzen von Mauk Gartenwelt**: `Adapters.Mauk` liest das Pflanzenlexikon (Stauden, Zwiebel- und Knollenpflanzen, Beet- und Balkonpflanzen, keine Bäume). Der Hangfire-Job `sync-plants` läuft jede Nacht um 03:00 UTC (Admin: „Jetzt synchronisieren“). Neue Pflanzen holt er sofort, bekannte nach sieben Tagen erneut. Ein Lauf geht alles durch; der erste dauert bei einer halben Sekunde Pause je Seite über eine Stunde. Eine Pflanze, die Mauk entfernt, bleibt im Katalog (Gärten verweisen auf sie), wird aber nicht mehr angeboten. Die Daten liegen in MongoDB (`plants`); `Species.Import` macht sie in API und App bekannt. Je Pflanze: Bild (direkt von Mauk, nicht kopiert), Standort, Wasser, Wuchs, Blüte, Pflanzzeit, Boden, Link zu Mauk und Suchlink zu Hornbach.
+- **Pflanzen von Mauk Gartenwelt**: `Adapters.Mauk` liest das Pflanzenlexikon (Stauden, Zwiebel- und Knollenpflanzen, Beet- und Balkonpflanzen, Kletterpflanzen, Kräuter, Gräser, Rosen, Laub- und Nadelgehölze, Obst, Heide, Farne; rund 4.000 Seiten). Das Lesen hat eine Version: Ändert sich die Leselogik, holt der nächste Lauf alle Pflanzen neu. Die Palette zeigt nur Mauk-Pflanzen, gefiltert nach Art (Blumen, Zwiebelblumen, Bodendecker, Kräuter, Gräser, Kletterpflanzen, Sträucher, Bäume, Nadelbäume); die handgebauten Arten bleiben nur für alte Gärten und die Bodenerkennung. Der Hangfire-Job `sync-plants` läuft jede Nacht um 03:00 UTC (Admin: „Jetzt synchronisieren“). Neue Pflanzen holt er sofort, bekannte nach sieben Tagen erneut. Ein Lauf geht alles durch; der erste dauert bei einer halben Sekunde Pause je Seite über eine Stunde. Eine Pflanze, die Mauk entfernt, bleibt im Katalog (Gärten verweisen auf sie), wird aber nicht mehr angeboten. Die Daten liegen in MongoDB (`plants`); `Species.Import` macht sie in API und App bekannt. Je Pflanze: Bild (direkt von Mauk, nicht kopiert), Standort, Wasser, Wuchs, Blüte, Pflanzzeit, Boden, Link zu Mauk und Suchlink zu Hornbach.
 - Die Oberfläche ist deutsch.
 - Zielgerät ist der Desktop, höchstens ein Tablet. Das Handy ist egal.
 
@@ -88,7 +88,8 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Preise und Angebote: Das Mauk-Lexikon zeigt keine Preise, der Online-Shop verkauft nur Zwiebeln und Saatgut. Eine zweite Quelle mit Preisen ist offen (Pflanzen-Kölle liefert sie auf der Produktseite).
 - Hornbach hat einen Bot-Schutz. Wir greifen dort nichts ab und verlinken nur die Suche. Eine Erlaubnis oder ein Datenfeed von Hornbach würde das ändern.
 - Nutzungsbedingungen von Mauk zum automatischen Abruf prüfen.
-- Bäume und Sträucher aus dem Mauk-Lexikon (Laub- und Nadelgehölze) fehlen noch.
+- Pflegekalender-Vorgaben gibt es nur für die handgebauten Arten; für Mauk-Pflanzen fehlen sie (Vorgaben nach Art wären ein Weg).
+- Gruppieren nach Gattung (eine Kachel je Gattung, dann Sorte wählen) fehlt noch.
 
 - Gärten mit anderen Usern teilen.
 - Adress-Autocomplete (zurückgestellt).

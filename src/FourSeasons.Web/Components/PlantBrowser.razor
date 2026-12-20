@@ -22,6 +22,12 @@
 
     <div class="browser-body">
         <aside>
+            <h3>Art</h3>
+            @foreach (var shape in PlantLabels.Groups)
+            {
+                var value = shape;
+                @Check(PlantLabels.Shape(value), Filter.Shapes.Contains(value), () => PlantFilter.Toggle(Filter.Shapes, value))
+            }
             <h3>Höhe</h3>
             @Check("bis 40 cm", Filter.Heights.Contains(HeightClass.Low), () => PlantFilter.Toggle(Filter.Heights, HeightClass.Low))
             @Check("40 bis 100 cm", Filter.Heights.Contains(HeightClass.Medium), () => PlantFilter.Toggle(Filter.Heights, HeightClass.Medium))
@@ -32,9 +38,15 @@
                 var value = sun;
                 @Check(value, Filter.Sun.Contains(value), () => PlantFilter.Toggle(Filter.Sun, value))
             }
+            <h3>Wasser</h3>
+            @foreach (var water in new[] { "Wenig", "Mittel", "Viel" })
+            {
+                var value = water;
+                @Check(value, Filter.Water.Contains(value), () => PlantFilter.Toggle(Filter.Water, value))
+            }
             <h3>Pflege</h3>
             @Check("pflegeleicht", Filter.EasyCare, () => Filter.EasyCare = !Filter.EasyCare)
-            @Check("nur Bodendecker", Filter.CoverOnly, () => Filter.CoverOnly = !Filter.CoverOnly)
+            @Check("immergrün", Filter.EvergreenOnly, () => Filter.EvergreenOnly = !Filter.EvergreenOnly)
             @Check("nur Favoriten", Filter.FavoritesOnly, () => Filter.FavoritesOnly = !Filter.FavoritesOnly)
             <h3>Farbe</h3>
             <div class="colors">

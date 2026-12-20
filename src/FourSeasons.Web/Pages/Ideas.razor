@@ -51,7 +51,7 @@
                             @onchange="@(e => ClassifyAsync(idea, (string)e.Value!))">
                         <option value="">Das ist … (oder KI fragen)</option>
                         <optgroup label="Pflanzen">
-                            @foreach (var species in Species.All)
+                            @foreach (var species in Species.All.Where(s => s.Info is null))
                             {
                                 <option value="s:@species.Id">@species.Name</option>
                             }

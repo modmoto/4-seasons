@@ -11,7 +11,9 @@ public sealed class PlantFilter
     public const double MediumUpTo = 1.0;
 
     public string Text { get; set; } = "";
+    public HashSet<PlantShape> Shapes { get; } = [];
     public HashSet<string> Sun { get; } = [];
+    public HashSet<string> Water { get; } = [];
     public HashSet<HeightClass> Heights { get; } = [];
     public HashSet<ColorFamily> Colors { get; } = [];
 
@@ -19,16 +21,20 @@ public sealed class PlantFilter
     public HashSet<int> Months { get; } = [];
 
     public bool EasyCare { get; set; }
+    public bool EvergreenOnly { get; set; }
     public bool CoverOnly { get; set; }
     public bool FavoritesOnly { get; set; }
 
-    public bool IsEmpty => string.IsNullOrWhiteSpace(Text) && Sun.Count == 0 && Heights.Count == 0 && Colors.Count == 0
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Text) && Shapes.Count == 0 && Water.Count == 0 && !EvergreenOnly && Sun.Count == 0 && Heights.Count == 0 && Colors.Count == 0
         && Months.Count == 0 && !EasyCare && !CoverOnly && !FavoritesOnly;
 
     public void Clear()
     {
         Text = "";
+        Shapes.Clear();
         Sun.Clear();
+        Water.Clear();
+        EvergreenOnly = false;
         Heights.Clear();
         Colors.Clear();
         Months.Clear();
@@ -51,7 +57,10 @@ public sealed class PlantFilter
         (string.IsNullOrWhiteSpace(Text)
             || species.Name.Contains(Text.Trim(), StringComparison.OrdinalIgnoreCase)
             || species.Latin.Contains(Text.Trim(), StringComparison.OrdinalIgnoreCase))
+        && (Shapes.Count == 0 || Shapes.Contains(species.Shape))
         && (Sun.Count == 0 || species.Info?.Sun.Any(Sun.Contains) == true)
+        && (Water.Count == 0 || species.Info?.Water?.Split(", ").Any(Water.Contains) == true)
+        && (!EvergreenOnly || species.Evergreen)
         && (Heights.Count == 0 || Heights.Contains(HeightOf(species)))
         && (Colors.Count == 0 || species.BloomMonths.Length > 0 && Colors.Contains(FamilyOf(species.BloomColor)))
         && Months.All(species.BloomMonths.Contains)

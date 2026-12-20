@@ -39,7 +39,7 @@ public sealed class SyncPlants(IPlantSource source, IPlantStore store)
 
         var due = listings
             .Select(l => (Listing: l, Id: Prefix + l.Key))
-            .Where(d => !known.TryGetValue(d.Id, out var p) || DateTime.UtcNow - p.FetchedAt > Fresh)
+            .Where(d => !known.TryGetValue(d.Id, out var p) || p.Version != source.Version || DateTime.UtcNow - p.FetchedAt > Fresh)
             .OrderBy(d => known.TryGetValue(d.Id, out var p) ? p.FetchedAt : DateTime.MinValue)
             .ToList();
         progress?.Report(0, due.Count, $"{listings.Count} Pflanzen im Shop, {due.Count} davon zu holen.");
@@ -51,7 +51,7 @@ public sealed class SyncPlants(IPlantSource source, IPlantStore store)
             try
             {
                 var species = await source.FetchAsync(listing, ct);
-                await store.SaveAsync(new(id, species is null ? null : species with { Id = id }, DateTime.UtcNow), ct);
+                await store.SaveAsync(new(id, species is null ? null : species with { Id = id }, DateTime.UtcNow, source.Version), ct);
                 failures = 0;
             }
             catch (HttpRequestException) when (++failures < MaxFailuresInARow) { }

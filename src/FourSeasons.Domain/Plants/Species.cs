@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace FourSeasons.Domain.Plants;
 
 [JsonConverter(typeof(JsonStringEnumConverter<PlantShape>))]
-public enum PlantShape { Tree, Conifer, Shrub, Perennial, Bulb, Grass, Climber, GroundCover }
+public enum PlantShape { Tree, Conifer, Shrub, Perennial, Bulb, Grass, Climber, GroundCover, Herb }
 
 /// <summary>How a single bloom or flower head is built.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<BloomShape>))]

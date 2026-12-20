@@ -34,7 +34,7 @@ public sealed record SceneItem(Guid Id, string Kind, string Name, IReadOnlyList<
             _ => item.Color,
         };
         return new(item.Id, item.Kind.ToString(), item.Name, item.Points, item.Height, item.Size, item.Depth,
-            item.Rotation, item.Type, species?.Shape.ToString(), look?.Leaf,
+            item.Rotation, item.Type, species is null ? null : (species.Shape == PlantShape.Herb ? PlantShape.Perennial : species.Shape).ToString(), look?.Leaf,
             item.Kind == ItemKind.Light ? item.Color : look?.Bloom, color, furnishing?.Round ?? false,
             look?.Hidden ?? false, item.Suggested, item.Elevation,
             item.Kind == ItemKind.Object && furnishing?.Gate == true, item.Open,
