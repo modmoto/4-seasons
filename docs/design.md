@@ -56,6 +56,7 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - **Zaun**: eine Art je Garten (Holz, Bretter, Kreuzmuster, Metall) oder kein Zaun. Varianten speichern sie mit.
 - **Tore**: Metalltor, Flügeltor, Lattentür, Holztür und Tür mit Fenster sind Objekte, offen oder zu. Nah an der Grenze rasten sie ein, der Zaun lässt dort eine Lücke.
 - **Am Haus**: Balkon, Veranda, Überhang und Wintergarten sind gezeichnete Flächen mit Unterkante und Höhe.
+- **Ideen** (`/ideas`, auch am Handy): Fotos von Dingen, die gefallen, mit Notiz. Das Original bleibt unverkleinert; die KI bekommt eine Kopie ohne Aufnahmeort. Die KI ordnet sie über MCP zu (oder der User von Hand), dann lassen sie sich im Planer setzen.
 - **Kalender unten**: erst Blüte, dann Aufgaben, je ein Schalter, beide an.
 - **Gruppen**: Shift-Klick oder Shift-Rahmen wählt mehrere Dinge. Gruppierte Dinge verschiebt der User zusammen.
 - **Varianten**: Der User speichert den Plan unter einem Namen. Eine Variante ist das „Vorher“. Laden ersetzt den Plan.

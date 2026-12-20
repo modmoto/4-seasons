@@ -3,6 +3,7 @@
 @inject IJSRuntime Js
 @inject NavigationManager Nav
 @using FourSeasons.Domain.Care
+@using FourSeasons.Domain.Ideas
 @implements IAsyncDisposable
 @using System.Globalization
 @using System.Text.Json
@@ -255,6 +256,7 @@ else
                             <button type="button" class="@Active(!_asBed)" @onclick="@(() => SetAsBedAsync(false))">Einzelpflanze</button>
                             <button type="button" class="@Active(_asBed)" @onclick="@(() => SetAsBedAsync(true))">Freiform-Fläche</button>
                         </div>
+                        @IdeaTiles(true)
                         @foreach (var group in Species.All.GroupBy(s => s.Shape))
                         {
                             <h3>@ShapeName(group.Key)</h3>
@@ -270,6 +272,7 @@ else
                     }
                     else if (_category == "Objects" && !_before)
                     {
+                        @IdeaTiles(false)
                         <h3>Zaun</h3>
                         <select aria-label="Zaun" value="@_garden.Fence" @onchange="@(e => EditAsync(() => _garden.Fence = (string)e.Value!))">
                             @foreach (var fence in Fence.All)
@@ -422,6 +425,37 @@ else
 }
 
 @code {
+    private RenderFragment IdeaTiles(bool plants) =>
+    @<text>
+        @{ var shown = _ideas.Where(i => plants ? i.SpeciesId is not null : i.ObjectType is not null).ToList(); }
+        @if (shown.Count > 0)
+        {
+            <h3>Aus deinen Ideen</h3>
+            <div class="tiles">
+                @foreach (var idea in shown)
+                {
+                    <button type="button" class="tile @(_idea?.Id == idea.Id ? "on" : "")" aria-pressed="@(_idea?.Id == idea.Id)" title="@idea.Note"
+                            @onclick="@(() => PickIdeaAsync(idea))">
+                        <img src="@idea.Thumbnail" alt="" />@(idea.Name ?? Species.Find(idea.SpeciesId)?.Name ?? Furnishing.Find(idea.ObjectType)?.Name)
+                    </button>
+                }
+            </div>
+        }
+    </text>;
+
+    private async Task PickIdeaAsync(Idea idea)
+    {
+        var kind = idea.SpeciesId is null ? ItemKind.Object : _asBed ? ItemKind.Bed : ItemKind.Plant;
+        await PickAsync(kind, idea.SpeciesId ?? idea.ObjectType);
+        _idea = idea;
+    }
+
+    private async Task LoadIdeasAsync()
+    {
+        try { _ideas = await Api.IdeasAsync(); }
+        catch (Exception) { _ideas = []; } // the planner works without them
+    }
+
 #pragma warning disable BL0016 // every interop call runs inside CallJsAsync or a try block
     [Parameter] public Guid Id { get; set; }
 
@@ -436,6 +470,8 @@ else
     private bool _unsaved;
     private List<Guid> _selection = [];
     private (ItemKind Kind, string? Type)? _add;
+    private List<Idea> _ideas = [];
+    private Idea? _idea; // the item being placed looks like this one
     private string _category = Manage;
     private bool _asBed;
     private int _month = DateTime.Now.Month;
@@ -468,6 +504,7 @@ else
             Nav.NavigateTo(""); // the start page says who may see gardens
         }
         catch (HttpRequestException) { _message = "Der Garten konnte nicht geladen werden. Prüfe Verbindung und Anmeldung."; }
+        await LoadIdeasAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -714,7 +751,7 @@ else
     };
 
     private RenderFragment Tile(ItemKind kind, string? type, string name, string style, string shape) =>
-        @<button type="button" class="tile @(_add == (kind, type) ? "on" : "")" aria-pressed="@(_add == (kind, type))"
+        @<button type="button" class="tile @(_add == (kind, type) && _idea is null ? "on" : "")" aria-pressed="@(_add == (kind, type) && _idea is null)"
                  @onclick="@(() => PickAsync(kind, type))">
             <span class="swatch @shape" style="@style"></span>@name
         </button>;
@@ -730,7 +767,7 @@ else
 
     private Task PickAsync(ItemKind kind, string? type)
     {
-        _add = (kind, type);
+        (_add, _idea) = ((kind, type), null);
         _selection = [];
         return DrawAsync();
     }
@@ -761,6 +798,7 @@ else
         if (add.Kind == ItemKind.Light) (item.Name, item.Height, item.Color) = ("Licht", 0.8, "#ffd27a");
         else if (add.Kind == ItemKind.Plant) SetSpecies(item, add.Type!);
         else SetType(item, add.Type!);
+        _idea?.ApplyTo(item);
         await EditAsync(() => _garden!.Items.Add(item));
         StateHasChanged();
     }
@@ -775,6 +813,7 @@ else
         else SetType(item, add.Type!);
         _add = null;
         _selection = [item.Id];
+        _idea?.ApplyTo(item);
         await EditAsync(() => _garden!.Items.Add(item));
         StateHasChanged();
     }

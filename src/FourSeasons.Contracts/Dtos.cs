@@ -17,6 +17,9 @@ public sealed record CalendarLinkDto(string Path);
 
 public sealed record ErrorDto(string Message);
 
+/// <summary>What the user changes on an idea; null keeps what is there.</summary>
+public sealed record IdeaChange(string? Note = null, string? Name = null, string? SpeciesId = null, string? ObjectType = null);
+
 /// <summary><paramref name="Open"/>: the server needs no sign-in.</summary>
 public sealed record AuthConfigDto(string Authority, string ClientId, IReadOnlyList<string> Scopes, bool Open = false);
 

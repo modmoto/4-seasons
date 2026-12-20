@@ -7,6 +7,7 @@
   "background_color": "#f5f0e2",
   "theme_color": "#2e4a32",
   "prefer_related_applications": false,
+  "shortcuts": [ { "name": "Idee aufnehmen", "url": "ideas" } ],
   "icons": [
     { "src": "icon-512.png", "type": "image/png", "sizes": "512x512" },
     { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" }

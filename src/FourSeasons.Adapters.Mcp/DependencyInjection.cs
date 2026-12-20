@@ -10,7 +10,8 @@ public static class DependencyInjection
     {
         services.AddMcpServer()
             .WithHttpTransport(http => http.Stateless = true)
-            .WithTools<GardenTools>();
+            .WithTools<GardenTools>()
+            .WithTools<IdeaTools>();
         return services;
     }
 

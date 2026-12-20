@@ -1,7 +1,10 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Components.Forms;
 using FourSeasons.Contracts;
 using FourSeasons.Domain.Gardens;
+using FourSeasons.Domain.Ideas;
 
 namespace FourSeasons.Web.Services;
 
@@ -59,6 +62,45 @@ public sealed class Api(HttpClient http)
 
     public async Task DeleteGardenAsync(Guid id) =>
         (await http.DeleteAsync($"api/gardens/{id}")).EnsureSuccessStatusCode();
+
+    public async Task<List<Idea>> IdeasAsync() => await http.GetFromJsonAsync<List<Idea>>("api/ideas/") ?? [];
+
+    public async Task<(Idea? Idea, string? Problem)> AddIdeaAsync(IBrowserFile original, IBrowserFile preview, IBrowserFile thumbnail)
+    {
+        const long max = 25 * 1024 * 1024;
+        using var small = new MemoryStream();
+        await using (var stream = thumbnail.OpenReadStream(max)) await stream.CopyToAsync(small);
+
+        using var form = new MultipartFormDataContent();
+        foreach (var (name, file) in new[] { ("original", original), ("preview", preview) })
+        {
+            using var bytes = new MemoryStream();
+            await using (var stream = file.OpenReadStream(max)) await stream.CopyToAsync(bytes);
+            var content = new ByteArrayContent(bytes.ToArray());
+            content.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
+            form.Add(content, name, name);
+        }
+        form.Add(new StringContent("data:image/jpeg;base64," + Convert.ToBase64String(small.ToArray())), "thumbnail");
+
+        var response = await http.PostAsync("api/ideas/", form);
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+            return (null, (await response.Content.ReadFromJsonAsync<ErrorDto>())?.Message);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Idea>(), null);
+    }
+
+    public async Task<Idea> DescribeIdeaAsync(Guid id, IdeaChange change)
+    {
+        var response = await http.PutAsJsonAsync($"api/ideas/{id}", change);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Idea>())!;
+    }
+
+    /// <summary>The photo as a data URL: an image element cannot send the sign-in along.</summary>
+    public async Task<string> IdeaPhotoAsync(Guid id) =>
+        "data:image/jpeg;base64," + Convert.ToBase64String(await http.GetByteArrayAsync($"api/ideas/{id}/photo"));
+
+    public async Task DeleteIdeaAsync(Guid id) => (await http.DeleteAsync($"api/ideas/{id}")).EnsureSuccessStatusCode();
 
     public Task<MeDto?> MeAsync() => http.GetFromJsonAsync<MeDto>("api/me");
 

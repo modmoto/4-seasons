@@ -223,3 +223,22 @@ p.tool-body { margin: 0; padding: .9rem; }
 .calendar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .calendar-head h2 { margin-right: auto; }
 .year .tasks { min-height: 1.2em; font-size: .7rem; font-weight: 700; color: #b0561f; }
+.topbar .nav { margin-left: auto; color: inherit; font-weight: 600; }
+.topbar .nav ~ * { margin-left: 1rem; }
+.tile img { width: 2.4rem; height: 2.4rem; object-fit: cover; border-radius: .5rem; }
+/* the one page that is used on a phone */
+.ideas { max-width: 40rem; margin: 0 auto; }
+.capture { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.pick { display: flex; align-items: center; justify-content: center; min-height: 3.5rem; border-radius: 12px; background: var(--leaf); color: #fff; font-weight: 700; cursor: pointer; }
+.pick.secondary { background: var(--leaf-soft); color: var(--fg); }
+.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.idea-list { list-style: none; padding: 0; }
+.idea-list li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .75rem; align-items: start; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.idea-list .fields { display: flex; flex-direction: column; gap: .4rem; }
+.idea-list .fields input, .idea-list .fields select { width: 100%; }
+.idea-list .remove { align-self: flex-end; }
+.quick { display: flex; flex-wrap: wrap; gap: .3rem; }
+.thumb { padding: 0; border: 0; background: none; }
+.thumb img { width: 7rem; height: 7rem; object-fit: cover; border-radius: 12px; display: block; }
+.lightbox { position: fixed; inset: 0; z-index: 20; border: 0; border-radius: 0; background: rgb(0 0 0 / .85); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.lightbox img { max-width: 100%; max-height: 100%; }

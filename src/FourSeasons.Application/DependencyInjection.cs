@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<Gardens>();
         services.AddScoped<GardenAssistant>();
         services.AddScoped<CalendarFeed>();
+        services.AddScoped<IdeaBook>();
         services.AddScoped<RequestSurroundingsRefresh>();
         return services;
     }

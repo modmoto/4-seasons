@@ -18,6 +18,8 @@ internal static class Endpoints
 
         MapGardens(api.MapGroup("/gardens").RequireAuthorization(Auth.Member));
 
+        api.MapGroup("/ideas").RequireAuthorization(Auth.Member).MapIdeas(Owner);
+
         api.MapPost("/calendar/link", async (ClaimsPrincipal user, CalendarLinkRequestDto body, CalendarFeed feed, CancellationToken ct) =>
                 new CalendarLinkDto($"calendar/{await feed.LinkAsync(Owner(user), body.Renew, ct)}.ics"))
             .RequireAuthorization(Auth.Member);

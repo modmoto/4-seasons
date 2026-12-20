@@ -2,6 +2,7 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
+using MongoDB.Driver.GridFS;
 
 namespace FourSeasons.Adapters.Mongo;
 
@@ -20,12 +21,21 @@ internal sealed class MongoContext
         var db = new MongoClient(options.ConnectionString).GetDatabase(options.Database);
         Gardens = db.GetCollection<GardenDoc>("gardens");
         CalendarLinks = db.GetCollection<CalendarLinkDoc>("calendar_links");
+        Ideas = db.GetCollection<IdeaDoc>("ideas");
+        Photos = new GridFSBucket(db, new GridFSBucketOptions { BucketName = "idea_photos" });
     }
 
     public IMongoCollection<GardenDoc> Gardens { get; }
 
     public IMongoCollection<CalendarLinkDoc> CalendarLinks { get; }
 
-    public Task EnsureIndexesAsync() => Gardens.Indexes.CreateOneAsync(
-        new CreateIndexModel<GardenDoc>(Builders<GardenDoc>.IndexKeys.Ascending(d => d.Owner)));
+    public IMongoCollection<IdeaDoc> Ideas { get; }
+
+    public GridFSBucket Photos { get; }
+
+    public async Task EnsureIndexesAsync()
+    {
+        await Gardens.Indexes.CreateOneAsync(new CreateIndexModel<GardenDoc>(Builders<GardenDoc>.IndexKeys.Ascending(d => d.Owner)));
+        await Ideas.Indexes.CreateOneAsync(new CreateIndexModel<IdeaDoc>(Builders<IdeaDoc>.IndexKeys.Ascending(d => d.Owner)));
+    }
 }

@@ -1,0 +1,182 @@
+@page "/ideas"
+@inject Api Api
+@inject NavigationManager Nav
+@using FourSeasons.Domain.Ideas
+
+<PageTitle>FourSeasons – Ideen</PageTitle>
+
+<div class="ideas">
+    <h1>Ideen</h1>
+    <div class="capture">
+        @* a new key empties the input, so the same file can be chosen again *@
+        <label class="pick">
+            Foto aufnehmen
+            <InputFile @key="@($"camera{_round}")" OnChange="UploadAsync" accept="image/*" capture="environment" />
+        </label>
+        <label class="pick secondary">
+            Aus Galerie
+            <InputFile @key="@($"gallery{_round}")" OnChange="UploadAsync" accept="image/*" multiple />
+        </label>
+    </div>
+    @if (_busy is not null)
+    {
+        <p class="muted" role="status">@_busy</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+    @if (_ideas is { Count: 0 })
+    {
+        <p class="muted">Noch keine Ideen. Fotografiere, was dir gefällt.</p>
+    }
+
+    <ul class="idea-list">
+        @foreach (var idea in _ideas ?? [])
+        {
+            <li @key="idea.Id">
+                <button type="button" class="thumb" aria-label="Foto groß zeigen" @onclick="@(() => ShowAsync(idea))">
+                    <img src="@idea.Thumbnail" alt="@(idea.Name ?? "Idee")" />
+                </button>
+                <div class="fields">
+                    <input value="@idea.Note" placeholder="Notiz, z. B. für den Eingang" aria-label="Notiz" maxlength="1000"
+                           @onchange="@(e => SaveAsync(idea, new(Note: (string)e.Value!)))" />
+                    <div class="quick">
+                        @foreach (var place in Places)
+                        {
+                            <button type="button" class="secondary" @onclick="@(() => SaveAsync(idea, new(Note: With(idea.Note, place))))">@place</button>
+                        }
+                    </div>
+                    <select aria-label="Das ist" value="@(idea.SpeciesId is { } s ? "s:" + s : idea.ObjectType is { } o ? "o:" + o : "")"
+                            @onchange="@(e => ClassifyAsync(idea, (string)e.Value!))">
+                        <option value="">Das ist … (oder KI fragen)</option>
+                        <optgroup label="Pflanzen">
+                            @foreach (var species in Species.All)
+                            {
+                                <option value="s:@species.Id">@species.Name</option>
+                            }
+                        </optgroup>
+                        <optgroup label="Objekte">
+                            @foreach (var furnishing in Furnishing.All)
+                            {
+                                <option value="o:@furnishing.Id">@furnishing.Name</option>
+                            }
+                        </optgroup>
+                    </select>
+                    @if (idea.Recognised)
+                    {
+                        <input value="@idea.Name" placeholder="Eigener Name" aria-label="Name" maxlength="100"
+                               @onchange="@(e => SaveAsync(idea, new(Name: (string)e.Value!)))" />
+                    }
+                    @if (Bloom(idea) is { } bloom)
+                    {
+                        <span class="muted small"><span class="dot" style="background:@bloom.Color"></span> Blüte: @bloom.Months</span>
+                    }
+                    <button type="button" class="secondary remove" @onclick="@(() => DeleteAsync(idea))">
+                        @(_confirm == idea.Id ? "Wirklich löschen" : "Löschen")
+                    </button>
+                </div>
+            </li>
+        }
+    </ul>
+
+    @if (_shown is not null)
+    {
+        <button type="button" class="lightbox" aria-label="Foto schließen" @onclick="@(() => _shown = null)">
+            <img src="@_shown" alt="" />
+        </button>
+    }
+</div>
+
+@code {
+    private static readonly string[] Places = ["Eingang", "Terrasse", "Beet", "Zaun"];
+    private static readonly string[] Months = ["Jan", "Feb", "März", "Apr", "Mai", "Juni", "Juli", "Aug", "Sep", "Okt", "Nov", "Dez"];
+    private const int Thumbnail = 400, Preview = 1600;
+
+    private List<Idea>? _ideas;
+    private string? _busy, _error, _shown;
+    private Guid? _confirm;
+    private int _round;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _ideas = await Api.IdeasAsync(); }
+        catch (HttpRequestException e) when (e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized)
+        {
+            Nav.NavigateTo(""); // the start page says who may see ideas
+        }
+        catch (Exception) { _error = "Die Ideen lassen sich gerade nicht laden."; }
+    }
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        var files = e.GetMultipleFiles(50);
+        for (var i = 0; i < files.Count; i++)
+        {
+            _busy = files.Count > 1 ? $"Lädt hoch … {i + 1} von {files.Count}" : "Lädt hoch …";
+            await InvokeAsync(StateHasChanged);
+            try
+            {
+                var (idea, problem) = await Api.AddIdeaAsync(files[i],
+                    await files[i].RequestImageFileAsync("image/jpeg", Preview, Preview),
+                    await files[i].RequestImageFileAsync("image/jpeg", Thumbnail, Thumbnail));
+                if (idea is not null) (_ideas ??= []).Insert(0, idea);
+                else _error = problem;
+            }
+            catch (Exception) { _error = "Hochladen ging nicht. Prüfe die Verbindung und wähle das Foto erneut."; }
+        }
+        _busy = null;
+        _round++;
+    }
+
+    private Task ClassifyAsync(Idea idea, string choice) => SaveAsync(idea, choice switch
+    {
+        ['s', ':', .. var id] => new(SpeciesId: id),
+        ['o', ':', .. var id] => new(ObjectType: id),
+        _ => new(SpeciesId: ""),
+    });
+
+    private async Task SaveAsync(Idea idea, IdeaChange change)
+    {
+        _error = null;
+        try
+        {
+            var saved = await Api.DescribeIdeaAsync(idea.Id, change);
+            var index = _ideas!.FindIndex(i => i.Id == idea.Id);
+            if (index >= 0) _ideas[index] = saved;
+        }
+        catch (Exception) { _error = "Speichern ging nicht."; }
+    }
+
+    private async Task DeleteAsync(Idea idea)
+    {
+        if (_confirm != idea.Id)
+        {
+            _confirm = idea.Id;
+            return;
+        }
+        try
+        {
+            await Api.DeleteIdeaAsync(idea.Id);
+            _ideas!.RemoveAll(i => i.Id == idea.Id);
+        }
+        catch (Exception) { _error = "Löschen ging nicht."; }
+    }
+
+    private async Task ShowAsync(Idea idea)
+    {
+        try { _shown = await Api.IdeaPhotoAsync(idea.Id); }
+        catch (Exception) { _error = "Das Foto lässt sich gerade nicht laden."; }
+    }
+
+    private static string With(string note, string word) =>
+        note.Contains(word) ? note : string.Join(", ", new[] { note, word }.Where(t => t.Length > 0));
+
+    private static (string Color, string Months)? Bloom(Idea idea)
+    {
+        if (Species.Find(idea.SpeciesId) is not { } species) return null;
+        var months = idea.BloomMonths ?? species.BloomMonths;
+        return months.Length == 0 ? null : (idea.Color ?? species.BloomColor, string.Join(", ", months.Order().Select(m => Months[m - 1])));
+    }
+}
