@@ -287,6 +287,7 @@ export function create(host, dotnet) {
         if (!box || !root.clientWidth) return;
         box.h = box.w * root.clientHeight / root.clientWidth;
         applyBox();
+        draw(); // handles and labels are sized in pixels, wrong if drawn while hidden
     });
     resized.observe(root);
 

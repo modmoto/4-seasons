@@ -47,7 +47,7 @@ anywhere.
 | `Auth:Audience` | `four-seasons-api` |
 
 The provider needs the client with the redirect URIs `{app}/authentication/login-callback` and
-`{app}/authentication/logout-callback` (local: `http://localhost:5100`). Admins carry the role `admin-four-seasons` and
+`{app}/authentication/logout-callback` (local: `http://localhost:5100`). Only users with `premium-four-seasons` or `admin-four-seasons` see gardens. Admins carry the role `admin-four-seasons` and
 get `/admin` (sync, job dashboard).
 
 ## PWA
@@ -86,5 +86,5 @@ and the env file to `/usr/local/release-compose/four-seasons/Test|Prod` and star
 | `DB_SECRET` | letters and digits only; password of `admin`, applied on the first start only |
 
 3. Domain (https://4seasons.modmoto.dev, test https://test.4seasons.modmoto.dev) and database backup: repo `modmoto/host-bootstrap`.
-4. Sign-in: client `four-seasons` in the repo `modmoto/IdentityServer`; give admins the role `admin-four-seasons` in the
+4. Sign-in: client `four-seasons` in the repo `modmoto/IdentityServer`; give users `premium-four-seasons` or `admin-four-seasons` in the
    admin UI of each stage (`/admin` of the identity provider).

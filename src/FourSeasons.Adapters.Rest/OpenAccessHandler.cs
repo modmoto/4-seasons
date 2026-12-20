@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
+using FourSeasons.Contracts;
 using Microsoft.Extensions.Options;
 
 namespace FourSeasons.Adapters.Rest;
@@ -14,7 +15,7 @@ internal sealed class OpenAccessHandler(IOptionsMonitor<AuthenticationSchemeOpti
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim("sub", "poc"), new Claim("given_name", "Guest")], Scheme, "given_name", "role"));
+            [new Claim("sub", "poc"), new Claim("given_name", "Guest"), new Claim("role", Roles.Premium)], Scheme, "given_name", "role"));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(user, Scheme)));
     }
 }

@@ -16,7 +16,7 @@ internal static class Endpoints
             auth.ClientId, ["openid", "profile", "email", "roles", auth.Audience, "offline_access"], // a refresh token
             auth.Open));
 
-        MapGardens(api.MapGroup("/gardens").RequireAuthorization());
+        MapGardens(api.MapGroup("/gardens").RequireAuthorization(Auth.Member));
 
         api.MapGet("/me", (ClaimsPrincipal user) => new MeDto(user.Identity?.Name, user.IsInRole(Roles.Admin)))
             .RequireAuthorization();

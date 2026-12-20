@@ -6,4 +6,8 @@ namespace FourSeasons.Contracts;
 public static class Roles
 {
     public const string Admin = "admin-four-seasons";
+    public const string Premium = "premium-four-seasons";
+
+    /// <summary>Only these may use the gardens: admins count as premium.</summary>
+    public static readonly string[] Members = [Premium, Admin];
 }

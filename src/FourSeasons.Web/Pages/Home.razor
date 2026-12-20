@@ -29,6 +29,13 @@ else if (!_signedIn)
         <button type="button" @onclick="@(() => Nav.NavigateToLogin("authentication/login"))">Anmelden</button>
     </div>
 }
+else if (!_member)
+{
+    <div class="hero">
+        <p>Dieses Konto hat keinen Zugang. FourSeasons ist nur für Premium-User.</p>
+        <p class="small">Melde dich nach einer Freischaltung ab und wieder an.</p>
+    </div>
+}
 else
 {
     <form class="row" @onsubmit="CreateAsync">
@@ -63,6 +70,7 @@ else
     private IReadOnlyList<GardenSummaryDto> _gardens = [];
     private bool _loaded;
     private bool _signedIn;
+    private bool _member;
     private bool _busy;
     private Guid? _confirm;
     private string _address = "";
@@ -70,8 +78,10 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        _signedIn = Mode.Open || await Session.UserAsync() is not null;
-        if (_signedIn) await RunAsync(LoadAsync);
+        var user = Mode.Open ? null : await Session.UserAsync();
+        _signedIn = Mode.Open || user is not null;
+        _member = Mode.Open || (user is not null && Roles.Members.Any(user.IsInRole));
+        if (_member) await RunAsync(LoadAsync);
         _loaded = true;
     }
 

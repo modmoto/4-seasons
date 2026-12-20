@@ -42,6 +42,7 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Koordinaten: Meter ab einem Ursprung pro Garden, x = Ost, y = Nord.
 - Mit Login gehören Gärten einem User. Gartendaten liegen nur in der Datenbank, nie im Repo.
 - Sync-Prozess: aktualisiert monatlich Nachbargebäude und Straßen.
+- Zugang haben nur Premium-User (`premium-four-seasons`) und Admins (`admin-four-seasons`). Die Rollen vergibt der Identity Provider.
 - Login ist an. Jeder User sieht nur die eigenen Gärten und kann mehrere anlegen. `AUTH_OPEN=true` schaltet ihn ab (nur lokal nutzen).
 - Oberfläche: grünes Garten-Design. Plan mit Tool-Fenster rechts (Tools, Palette, Properties, Layers).
 - Die Oberfläche ist deutsch.
