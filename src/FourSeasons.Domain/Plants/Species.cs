@@ -14,6 +14,11 @@ public sealed record Species(string Id, string Name, string Latin, PlantShape Sh
     [
         new("tree", "Baum", "unbestimmt", PlantShape.Tree, 4, 5, [], "#c9b458", "#4f7d35"),
         new("shrub", "Strauch", "unbestimmt", PlantShape.Shrub, 1.5, 1.5, [], "#c9b458", "#4a7336"),
+        new("perennial", "Staude", "unbestimmt", PlantShape.Perennial, 0.5, 0.6, [], "#c9b458"),
+        new("bulb", "Zwiebelblume", "unbestimmt", PlantShape.Bulb, 0.2, 0.3, [], "#c9b458"),
+        new("conifer", "Nadelbaum", "unbestimmt", PlantShape.Conifer, 2, 4, [], "#7a9a5a", "#2f5d3a", true),
+        new("climber", "Kletterpflanze", "unbestimmt", PlantShape.Climber, 1, 2.5, [], "#c9b458"),
+        new("ground-cover", "Bodendecker", "unbestimmt", PlantShape.GroundCover, 0.6, 0.15, [], "#c9b458"),
         new("apple", "Apfelbaum", "Malus domestica", PlantShape.Tree, 4, 4, [4, 5], "#f7d9e3"),
         new("cherry", "Kirschbaum", "Prunus avium", PlantShape.Tree, 5, 6, [4], "#ffffff"),
         new("plum", "Pflaumenbaum", "Prunus domestica", PlantShape.Tree, 4, 4.5, [4], "#f4f4ee"),

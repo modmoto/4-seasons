@@ -59,7 +59,7 @@ export function create(host, dotnet) {
         const faded = scene.aerial ? ' over-aerial' : '';
         svg('polygon', { points: pointList(scene.boundary), class: 'plot' + faded }, layer);
         for (const item of [...scene.items].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
-            const group = svg('g', { 'data-id': item.id, class: `item ${item.kind}${faded}${item.id === scene.selected ? ' selected' : ''}` }, layer);
+            const group = svg('g', { 'data-id': item.id, class: `item ${item.kind}${item.suggested ? ' suggested' : ''}${faded}${item.id === scene.selected ? ' selected' : ''}` }, layer);
             svg('title', {}, group).textContent = item.name;
             if (item.kind === 'Plant') drawPlant(item, group);
             else if (item.kind === 'Object') drawObject(item, group);

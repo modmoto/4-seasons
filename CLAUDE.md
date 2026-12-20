@@ -18,7 +18,7 @@ Design, decisions and open points: [docs/design.md](docs/design.md). Running and
 - `Domain`: business rules, no dependencies. Also runs in the browser.
 - `Application`: use cases and ports (`Ports/`), depends on `Domain`.
 - `Adapters.*`: implement or drive the ports. `Rest` serves the API and hosts the Blazor WebAssembly app, `Sync` runs
-  the Hangfire jobs, `Mongo` stores data and jobs. Each external system gets its own adapter project.
+  the Hangfire jobs, `Mcp` offers tools to AI assistants, `Mongo` stores data and jobs. Each external system gets its own adapter project.
 - `Web`: Blazor WebAssembly PWA, depends on `Contracts` and `Domain` only.
 - This repo is public: no addresses, coordinates or garden data in code, tests, docs or commit messages.
 - `Contracts`: DTOs shared by API and app.

@@ -5,6 +5,9 @@ using FourSeasons.Domain.Gardens;
 
 namespace FourSeasons.Application.UseCases;
 
+/// <summary>The garden was changed elsewhere since it was loaded.</summary>
+public sealed class OutdatedException() : Exception("Der Garten wurde woanders geändert.");
+
 /// <summary>Turns a survey of the cadastre into the objects of a garden.</summary>
 internal static class SurveyMapping
 {
@@ -126,14 +129,16 @@ public sealed class Gardens(IGardenRepository gardens)
     public Task<Garden?> GetAsync(string owner, Guid id, CancellationToken ct = default) =>
         gardens.GetAsync(owner, id, ct);
 
-    /// <summary>False when the user has no such garden.</summary>
-    public async Task<bool> SaveAsync(string owner, Guid id, Garden garden, CancellationToken ct = default)
+    /// <summary>Returns the new revision, or null when the user has no such garden.</summary>
+    public async Task<int?> SaveAsync(string owner, Guid id, Garden garden, CancellationToken ct = default)
     {
-        if (await gardens.GetAsync(owner, id, ct) is null) return false;
+        if (await gardens.GetAsync(owner, id, ct) is not { } stored) return null;
+        if (stored.Revision != garden.Revision) throw new OutdatedException();
         garden.Id = id;
+        garden.Revision++;
         garden.Validate();
         await gardens.SaveAsync(owner, garden, ct);
-        return true;
+        return garden.Revision;
     }
 
     public Task DeleteAsync(string owner, Guid id, CancellationToken ct = default) =>

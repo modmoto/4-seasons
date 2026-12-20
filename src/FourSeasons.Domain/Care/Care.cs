@@ -92,7 +92,7 @@ public static class CareCalendar
     public static IReadOnlyList<CareEntry> Of(IEnumerable<Item> items) => [.. items
         .Where(i => i.Kind is ItemKind.Plant or ItemKind.Bed)
         .SelectMany(i => Species.Find(i.SpeciesId) is { } species
-            ? TasksOf(i).Select(t => (species.Id, Title: $"{t.Label}: {species.Name}", t.Month, t.Day))
+            ? TasksOf(i).Select(t => (species.Id, Title: $"{t.Label}: {i.PlantName ?? species.Name}", t.Month, t.Day))
             : [])
         .GroupBy(e => e)
         .Select(g => new CareEntry(g.Key.Id, g.Key.Title, g.Key.Month, g.Key.Day, g.Count()))

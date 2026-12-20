@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using ModelContextProtocol.AspNetCore.Authentication;
+using ModelContextProtocol.Authentication;
 using FourSeasons.Contracts;
 
 namespace FourSeasons.Adapters.Rest;
@@ -17,6 +19,11 @@ public sealed class AuthOptions
 
     /// <summary>No sign-in: every visitor shares the same gardens and can change them. For the proof of concept.</summary>
     public bool Open { get; set; }
+
+    /// <summary>Public address of the assistant endpoint; also the "aud" of the tokens issued for it.</summary>
+    public string AssistantUrl { get; set; } = "http://localhost:5100/mcp";
+
+    public string AssistantScope { get; set; } = "four-seasons-mcp";
 }
 
 public static class Auth
@@ -32,6 +39,13 @@ public static class Auth
     /// which sends no access token. The cookie is only given to a signed-in admin.
     /// </summary>
     public const string Dashboard = "dashboard";
+
+    /// <summary>
+    /// Members, with a token an AI assistant got for the assistant endpoint only: it opens neither the API nor admin.
+    /// </summary>
+    public const string Assistant = "assistant";
+
+    private const string AssistantToken = "assistant-token";
 
     private const string NameClaim = "given_name"; // "name" holds the e-mail address at our provider
     private const string RoleClaim = "role";
@@ -53,6 +67,27 @@ public static class Auth
                 jwt.TokenValidationParameters.NameClaimType = NameClaim;
                 jwt.TokenValidationParameters.RoleClaimType = RoleClaim;
             })
+            .AddJwtBearer(AssistantToken, jwt =>
+            {
+                jwt.Authority = options.Authority;
+                jwt.Audience = options.AssistantUrl;
+                jwt.MapInboundClaims = false;
+                jwt.RequireHttpsMetadata = !(development && options.Authority.StartsWith("http://localhost"));
+                jwt.TokenValidationParameters.ValidTypes = ["at+jwt"];
+                jwt.TokenValidationParameters.NameClaimType = NameClaim;
+                jwt.TokenValidationParameters.RoleClaimType = RoleClaim;
+            })
+            // answers 401 with the way to the sign-in (RFC 9728), which assistants follow
+            .AddMcp(McpAuthenticationDefaults.AuthenticationScheme, "AI assistant", mcp =>
+            {
+                mcp.ForwardAuthenticate = AssistantToken;
+                mcp.ResourceMetadata = new ProtectedResourceMetadata
+                {
+                    Resource = options.AssistantUrl,
+                    AuthorizationServers = { options.Authority },
+                    ScopesSupported = [options.AssistantScope, "offline_access"],
+                };
+            })
             .AddCookie(Dashboard, cookie =>
             {
                 cookie.Cookie.Name = "fourseasons.dashboard";
@@ -67,6 +102,9 @@ public static class Auth
         services.AddAuthorizationBuilder()
             .AddPolicy(Admin, p => p.RequireRole(Roles.Admin))
             .AddPolicy(Member, p => p.RequireRole(Roles.Members))
+            .AddPolicy(Assistant, p => p
+                .AddAuthenticationSchemes(options.Open ? OpenAccessHandler.Scheme : McpAuthenticationDefaults.AuthenticationScheme)
+                .RequireRole(Roles.Members))
             .AddPolicy(Dashboard, p => p.AddAuthenticationSchemes(Dashboard).RequireRole(Roles.Admin));
         return services;
 

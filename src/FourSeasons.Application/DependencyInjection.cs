@@ -11,6 +11,7 @@ public static class DependencyInjection
         services.AddScoped<FindAddress>();
         services.AddScoped<DetectGround>();
         services.AddScoped<Gardens>();
+        services.AddScoped<GardenAssistant>();
         services.AddScoped<CalendarFeed>();
         services.AddScoped<RequestSurroundingsRefresh>();
         return services;

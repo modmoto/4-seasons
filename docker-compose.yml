@@ -10,6 +10,8 @@ services:
       # host of this stage's identity provider (no "https://"); unset or empty = production
       - Auth__Authority=https://${IDENTITY_BASE_URI:-identity.modmoto.dev}
       - Auth__Open=${AUTH_OPEN:-false}
+      # public address of the assistant endpoint, must match the resource at the identity provider
+      - Auth__AssistantUrl=https://${APP_HOST}/mcp
     depends_on:
       - mongo-db
     networks:

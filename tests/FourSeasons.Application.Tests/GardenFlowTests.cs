@@ -41,7 +41,7 @@ public class GardenFlowTests
         var gardens = new Gardens(_gardens);
 
         Assert.Null(await gardens.GetAsync("ben", garden.Id, Ct));
-        Assert.False(await gardens.SaveAsync("ben", garden.Id, garden, Ct));
+        Assert.Null(await gardens.SaveAsync("ben", garden.Id, garden, Ct));
     }
 
     [Fact]

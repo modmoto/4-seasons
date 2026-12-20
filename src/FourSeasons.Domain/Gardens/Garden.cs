@@ -31,6 +31,9 @@ public sealed class Item
 
     public double Height { get; set; } = 1;
 
+    /// <summary>Name of a species the catalogue does not know; <see cref="SpeciesId"/> then only gives the shape.</summary>
+    public string? PlantName { get; set; }
+
     /// <summary>Own bloom months and colour, when the plant differs from its species.</summary>
     public List<int>? BloomMonths { get; set; }
     public string? Color { get; set; }
@@ -40,6 +43,9 @@ public sealed class Item
 
     /// <summary>Suggested from the aerial photo; the next detection replaces these.</summary>
     public bool Detected { get; set; }
+
+    /// <summary>Added by an AI assistant and not yet accepted by the user.</summary>
+    public bool Suggested { get; set; }
 
     /// <summary>Turns a single plant into an area of the same size, whose corners can then be moved.</summary>
     public void ToFreeform()
@@ -72,6 +78,9 @@ public sealed class Garden
 {
     public const int MaxItems = 2000;
     public const int MaxCorners = 500;
+
+    /// <summary>Counts the saves, so that nobody overwrites a change made elsewhere.</summary>
+    public int Revision { get; set; }
 
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";

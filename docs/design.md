@@ -47,6 +47,7 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Oberfläche: grünes Garten-Design. Plan mit Tool-Fenster rechts (Tools, Palette, Properties, Layers).
 - Der Standardboden auf dem Grundstück ist Rasen. Er ist nicht wählbar.
 - Sträucher und Stauden gibt es als Kreis oder als Freiform-Fläche.
+- **KI-Assistent**: MCP-Server unter `/mcp` (`Adapters.Mcp`). Anmeldung per OAuth beim Identity Provider, Client `four-seasons-ai`, eigener Scope `four-seasons-mcp`; das Token gilt nur für `/mcp`. Was die KI anlegt, ist ein Vorschlag. Offen: andere KI-Apps (Client ID Metadata Documents), Fotos je Pflanze.
 - **Pflegekalender**: Jede Species bringt Aufgaben mit (`Domain/Care`), der User ändert sie je Pflanze. Abo als iCal unter `/calendar/<token>.ics`, für alle Gärten des Users, ohne Adresse. Google ignoriert laut Nutzerberichten Erinnerungen aus Abos.
 - **Ist-Stand**: Der User speichert den heutigen Garten. **Vorher/Nachher** zeigt Ist-Stand oder Plan, auch in 3D.
 - **Erkennung** ohne KI: Farbe, Vegetationsindex (Infrarot-Luftbild CIR) und Rauigkeit ergeben Bodenbeläge und Bäume (`Domain/Detection`). Läuft beim Anlegen und auf Knopfdruck. Nur ein Vorschlag.

@@ -98,10 +98,22 @@ else
                     }
                 </div>
                 <div class="tool-body">
+                @if (Suggestions > 0)
+                {
+                    <div class="panel suggestion">
+                        <span>@Suggestions Vorschläge der KI</span>
+                        <button type="button" @onclick="AcceptAsync">Alle übernehmen</button>
+                        <button type="button" class="secondary" @onclick="RejectAsync">Verwerfen</button>
+                    </div>
+                }
                 @if (Selected is { } item)
                 {
                     <div class="panel properties">
                         <h2>@KindName(item.Kind)</h2>
+                        @if (item.Suggested)
+                        {
+                            <p class="suggestion">Vorschlag der KI <button type="button" @onclick="@(() => EditAsync(() => { }))">Übernehmen</button></p>
+                        }
                         <label>Name <input value="@item.Name" maxlength="100" @onchange="@(e => EditAsync(() => item.Name = (string)e.Value!))" /></label>
                         @if (item.Kind == ItemKind.Surface)
                         {
@@ -144,6 +156,8 @@ else
                         {
                             <label>Blütenfarbe <input type="color" value="@(item.Color ?? species.BloomColor)"
                                 @onchange="@(e => EditAsync(() => item.Color = (string)e.Value!))" /></label>
+                            <label>Eigene Art <input value="@item.PlantName" maxlength="100" placeholder="@species.Name"
+                                @onchange="@(e => EditAsync(() => item.PlantName = string.IsNullOrWhiteSpace((string?)e.Value) ? null : (string)e.Value!))" /></label>
                             <div class="bloom-months" role="group" aria-label="Blütemonate">
                                 @for (var m = 1; m <= 12; m++)
                                 {
@@ -355,6 +369,7 @@ else
     private string _category = "";
     private bool _asBed;
     private int _month = DateTime.Now.Month;
+    private readonly SemaphoreSlim _save = new(1, 1);
     private bool _before, _confirmCurrent, _detecting, _copied;
     private string? _calendar;
     private bool _walk, _night, _aerial = true, _drawn;
@@ -500,6 +515,16 @@ else
         catch (JSException) { _message = "Kopieren nicht möglich. Markiere die Adresse von Hand."; }
     }
 
+    private int Suggestions => _before ? 0 : _garden!.Items.Count(i => i.Suggested);
+
+    private Task AcceptAsync() => EditAsync(() => _garden!.Items.ForEach(i => i.Suggested = false));
+
+    private Task RejectAsync() => EditAsync(() =>
+    {
+        _garden!.Items.RemoveAll(i => i.Suggested);
+        _selected = null;
+    });
+
     private Task ToggleNightAsync() { _night = !_night; return DrawAsync(); }
     private Task ToggleAerialAsync() { _aerial = !_aerial; return DrawAsync(); }
     private Task SetMonthAsync(int month) { _month = month; return DrawAsync(); }
@@ -613,6 +638,7 @@ else
     {
         if (Species.Find(id) is not { } species) return;
         item.SpeciesId = id;
+        item.PlantName = null;
         item.Name = species.Name;
         item.BloomMonths = null;
         item.Color = null;
@@ -654,7 +680,7 @@ else
     {
         _undo.Push(JsonSerializer.Serialize(_garden, Json));
         change();
-        if (Selected is { } edited) edited.Detected = false; // corrected by hand: the next detection keeps it
+        if (Selected is { } edited) (edited.Detected, edited.Suggested) = (false, false); // corrected by hand: accepted and kept
         await DrawAsync();
         _ = SaveSoonAsync();
     }
@@ -663,7 +689,9 @@ else
     {
         if (!_undo.TryPop(out var before)) return;
         _before = false;
-        _garden = JsonSerializer.Deserialize<Garden>(before, Json);
+        var revision = _garden!.Revision;
+        _garden = JsonSerializer.Deserialize<Garden>(before, Json)!;
+        _garden.Revision = revision;
         await DrawAsync();
         _ = SaveSoonAsync();
     }
@@ -683,13 +711,35 @@ else
 
     private async Task SaveAsync()
     {
+        await _save.WaitAsync();
         try
         {
-            await Api.SaveGardenAsync(_garden!);
+            var garden = _garden!;
+            var saved = await Api.SaveGardenAsync(garden);
             _unsaved = false;
             _status = "Gespeichert";
+            if (saved)
+            {
+                // an undo in the meantime replaced the object
+                _garden!.Revision = garden.Revision;
+                return;
+            }
+            await ReloadAsync();
         }
         catch (HttpRequestException) { _status = "Nicht gespeichert: keine Verbindung"; }
+        finally { _save.Release(); }
+    }
+
+    /// <summary>Someone else changed the garden, for example the AI assistant: theirs wins.</summary>
+    private async Task ReloadAsync()
+    {
+        _saving?.Cancel();
+        _garden = await Api.GardenAsync(Id);
+        (_unsaved, _selected, _status) = (false, null, "Neu geladen");
+        _undo.Clear();
+        _message = "Der Garten wurde woanders geändert und ist neu geladen. Wiederhole deine letzte Änderung.";
+        await DrawAsync();
+        StateHasChanged();
     }
 
     private static string Active(bool on) => on ? "" : "secondary";

@@ -1,3 +1,4 @@
+using FourSeasons.Adapters.Mcp;
 using Hangfire;
 using Hangfire.Dashboard;
 using FourSeasons.Adapters.Geodata;
@@ -13,6 +14,7 @@ builder.Services
     .AddGeodata()
     .AddMongo(mongo)
     .AddMongoSyncQueue(mongo);
+builder.Services.AddAssistantAccess();
 // dashboard only – jobs run in the sync process (no AddHangfireServer here)
 builder.Services.AddHangfire((sp, c) => c.UseStorage(sp.GetRequiredService<JobStorage>()));
 builder.Services.AddAppAuth(builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions(),
@@ -29,6 +31,7 @@ app.UseAuthorization();
 // in FourSeasons.Web) – no MapFallbackToFile on top: two fallbacks are ambiguous (500)
 app.MapStaticAssets();
 app.MapApi();
+app.MapAssistantAccess("/mcp").RequireAuthorization(Auth.Assistant);
 app.MapHangfireDashboard("/hangfire", new DashboardOptions { Authorization = [new CheckedByEndpoint()] })
     .RequireAuthorization(Auth.Dashboard);
 

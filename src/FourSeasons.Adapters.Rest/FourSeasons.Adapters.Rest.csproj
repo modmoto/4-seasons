@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <ProjectReference Include="..\FourSeasons.Adapters.Mcp\FourSeasons.Adapters.Mcp.csproj" />
     <ProjectReference Include="..\FourSeasons.Adapters.Geodata\FourSeasons.Adapters.Geodata.csproj" />
     <ProjectReference Include="..\FourSeasons.Application\FourSeasons.Application.csproj" />
     <ProjectReference Include="..\FourSeasons.Contracts\FourSeasons.Contracts.csproj" />

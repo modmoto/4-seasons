@@ -77,7 +77,14 @@ internal static class Endpoints
             await all.GetAsync(Owner(user), id, ct) is { } garden ? Results.Ok(garden) : Results.NotFound());
 
         gardens.MapPut("/{id:guid}", async (ClaimsPrincipal user, Guid id, Garden body, Gardens all, CancellationToken ct) =>
-            await all.SaveAsync(Owner(user), id, body, ct) ? Results.NoContent() : Results.NotFound());
+        {
+            try
+            {
+                return await all.SaveAsync(Owner(user), id, body, ct) is { } revision
+                    ? Results.Ok(new RevisionDto(revision)) : Results.NotFound();
+            }
+            catch (OutdatedException e) { return Results.Conflict(new ErrorDto(e.Message)); }
+        });
 
         gardens.MapDelete("/{id:guid}", async (ClaimsPrincipal user, Guid id, Gardens all, CancellationToken ct) =>
         {

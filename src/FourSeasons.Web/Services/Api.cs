@@ -47,8 +47,15 @@ public sealed class Api(HttpClient http)
         return (await response.Content.ReadFromJsonAsync<CalendarLinkDto>())!.Path;
     }
 
-    public async Task SaveGardenAsync(Garden garden) =>
-        (await http.PutAsJsonAsync($"api/gardens/{garden.Id}", garden)).EnsureSuccessStatusCode();
+    /// <summary>False when the garden was changed elsewhere and has to be loaded again.</summary>
+    public async Task<bool> SaveGardenAsync(Garden garden)
+    {
+        var response = await http.PutAsJsonAsync($"api/gardens/{garden.Id}", garden);
+        if (response.StatusCode == System.Net.HttpStatusCode.Conflict) return false;
+        response.EnsureSuccessStatusCode();
+        garden.Revision = (await response.Content.ReadFromJsonAsync<RevisionDto>())!.Revision;
+        return true;
+    }
 
     public async Task DeleteGardenAsync(Guid id) =>
         (await http.DeleteAsync($"api/gardens/{id}")).EnsureSuccessStatusCode();
