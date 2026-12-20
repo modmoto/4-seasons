@@ -43,7 +43,7 @@ export function create(host, dotnet) {
 
     // the plot has no id
     const selectedShape = () => {
-        if (scene.readOnly) return null;
+        if (scene.readOnly || scene.marked.length) return null;
         if (!scene.selected) return { id: null, points: scene.boundary, closed: true };
         const item = scene.items.find(i => i.id === scene.selected);
         return item && !locked(item.kind) ? { id: item.id, points: item.points, spot: spot(item.kind) } : null;
@@ -59,7 +59,7 @@ export function create(host, dotnet) {
         const faded = scene.aerial ? ' over-aerial' : '';
         svg('polygon', { points: pointList(scene.boundary), class: 'plot' + faded }, layer);
         for (const item of [...scene.items].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
-            const group = svg('g', { 'data-id': item.id, class: `item ${item.kind}${item.suggested ? ' suggested' : ''}${faded}${item.id === scene.selected ? ' selected' : ''}` }, layer);
+            const group = svg('g', { 'data-id': item.id, class: `item ${item.kind}${item.suggested ? ' suggested' : ''}${faded}${item.id === scene.selected || scene.marked.includes(item.id) ? ' selected' : ''}` }, layer);
             svg('title', {}, group).textContent = item.name;
             if (item.kind === 'Plant') drawPlant(item, group);
             else if (item.kind === 'Object') drawObject(item, group);
@@ -77,6 +77,10 @@ export function create(host, dotnet) {
             }
         }
         drawLengths(scene.boundary);
+        if (drag?.frame) {
+            const [a, b] = drag.frame;
+            svg('rect', { x: Math.min(a.x, b.x), y: -Math.max(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y), class: 'frame' }, layer);
+        }
         const shape = selectedShape();
         if (scene.drawing) drawDraft();
         else if (shape && !shape.spot && !scene.placing) {
@@ -202,6 +206,8 @@ export function create(host, dotnet) {
         const item = scene.items.find(i => i.id === id);
 
         if (scene.drawing || scene.placing || scene.readOnly) return;
+        if (e.shiftKey) { drag.frame = [at, at]; return; }
+        const chosen = scene.marked.length ? scene.marked : [scene.selected];
         if (corner !== undefined) {
             drag.corner = Number(corner);
             drag.shape = shape;
@@ -220,9 +226,10 @@ export function create(host, dotnet) {
                 return;
             }
         }
-        // only the selected object moves; a drag elsewhere pans the plan
-        if (item && item.id === scene.selected && !locked(item.kind))
-            drag.shape = { id: item.id, points: item.points };
+        // only what is selected moves; a drag elsewhere pans the plan
+        if (!item || !chosen.includes(item.id) || locked(item.kind)) return;
+        if (scene.marked.length) drag.many = scene.items.filter(i => scene.marked.includes(i.id));
+        else drag.shape = { id: item.id, points: item.points };
     });
 
     root.addEventListener('pointermove', e => {
@@ -241,7 +248,13 @@ export function create(host, dotnet) {
         drag.moved = true;
         clearTimeout(drag.hold);
         drag.last = e;
-        if (drag.corner !== undefined) {
+        if (drag.frame) {
+            drag.frame[1] = at;
+            draw();
+        } else if (drag.many) {
+            for (const item of drag.many) for (const p of item.points) { p.x += at.x - from.x; p.y += at.y - from.y; }
+            draw();
+        } else if (drag.corner !== undefined) {
             Object.assign(drag.shape.points[drag.corner], at);
             draw();
         } else if (drag.shape) {
@@ -261,7 +274,16 @@ export function create(host, dotnet) {
         if (!done || done.pinch) return;
         clearTimeout(done.hold);
         if (done.moved) {
-            if (done.shape) commit(done.shape);
+            if (done.frame) {
+                const [a, b] = done.frame;
+                const inside = p => p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x) && p.y >= Math.min(a.y, b.y) && p.y <= Math.max(a.y, b.y);
+                const ids = scene.items.filter(i => !locked(i.kind) && i.points.every(inside)).map(i => i.id);
+                draw();
+                dotnet.invokeMethodAsync('Mark', ids);
+            } else if (done.many) {
+                const to = toWorld(e), by = rounded({ x: to.x - done.start.x, y: to.y - done.start.y });
+                dotnet.invokeMethodAsync('Move', scene.marked, by.x, by.y);
+            } else if (done.shape) commit(done.shape);
             return;
         }
         const at = done.start;
@@ -276,7 +298,8 @@ export function create(host, dotnet) {
         const id = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-id]')?.dataset.id;
         const item = scene.items.find(i => i.id === id);
         const next = item && !locked(item.kind) ? item.id : null;
-        if (next !== (scene.selected ?? null)) dotnet.invokeMethodAsync('Select', next);
+        if (e.shiftKey) { if (next) dotnet.invokeMethodAsync('Toggle', next); }
+        else if (next !== (scene.selected ?? null) || scene.marked.length) dotnet.invokeMethodAsync('Select', next);
     });
     root.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); clearTimeout(drag?.hold); drag = null; });
     root.addEventListener('contextmenu', e => {

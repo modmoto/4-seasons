@@ -44,6 +44,9 @@ public sealed class Item
     /// <summary>Suggested from the aerial photo; the next detection replaces these.</summary>
     public bool Detected { get; set; }
 
+    /// <summary>Name of the group it moves with, such as a bed border; null when on its own.</summary>
+    public string? Group { get; set; }
+
     /// <summary>Added by an AI assistant and not yet accepted by the user.</summary>
     public bool Suggested { get; set; }
 
@@ -163,6 +166,28 @@ public sealed class Garden : IJsonOnDeserialized
                     t.Month is < 1 or > 12 || t.Day is < 1 or > CareTask.MaxDay || t.Note?.Length > 100)))
                 throw new DomainException($"{item.Name} hat eine ungültige Pflegeaufgabe.");
     }
+
+    /// <summary>Puts things into one group, under a new name unless one is given.</summary>
+    public string GroupItems(IReadOnlyCollection<Guid> ids, string? name = null)
+    {
+        name = name?.Trim() is { Length: > 0 } given ? given[..Math.Min(given.Length, 60)]
+            : Enumerable.Range(1, MaxItems).Select(i => $"Gruppe {i}").First(n => Items.All(i => i.Group != n));
+        foreach (var item in Chosen(ids)) item.Group = name;
+        return name;
+    }
+
+    public void Ungroup(IReadOnlyCollection<Guid> ids)
+    {
+        foreach (var item in Chosen(ids)) item.Group = null;
+    }
+
+    public void Move(IReadOnlyCollection<Guid> ids, double east, double north)
+    {
+        foreach (var item in Chosen(ids))
+            item.Points = [.. item.Points.Select(p => new Point(Math.Round(p.X + east, 2), Math.Round(p.Y + north, 2)))];
+    }
+
+    private IEnumerable<Item> Chosen(IReadOnlyCollection<Guid> ids) => Items.Where(i => ids.Contains(i.Id) && !i.IsSurrounding);
 
     public void ReplaceSurroundings(IEnumerable<Item> surroundings)
     {

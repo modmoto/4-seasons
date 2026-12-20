@@ -53,7 +53,7 @@ else
             <div class="view-bar">
                 <div class="segmented wide">
                     <button type="button" class="@Active(!_walk)" @onclick="@(() => SetWalkAsync(false))">Plan</button>
-                    <button type="button" class="@Active(_walk)" @onclick="@(() => SetWalkAsync(true))">3D-Rundgang</button>
+                    <button type="button" class="@Active(_walk)" @onclick="@(() => SetWalkAsync(true))">3D</button>
                 </div>
                 @if (_garden.BeforeVariant is not null)
                 {
@@ -75,55 +75,46 @@ else
                     }
                 </div>
             </div>
-            <details class="variants">
-                <summary>Varianten (@_garden.Variants.Count)@(_garden.BeforeVariant is { } chosen ? $" · Vorher: {chosen.Name}" : "")</summary>
-                <div class="row">
-                    <input @bind="_variantName" @bind:event="oninput" maxlength="60" placeholder="@NextVariantName" aria-label="Name der Variante" />
-                    <button type="button" disabled="@_before" @onclick="SaveVariantAsync">
-                        @(_garden.Variants.Any(v => v.Name == _variantName.Trim()) ? "Überschreiben" : "Speichern")
+            <div class="tool-tabs" role="group">
+                @foreach (var (category, label) in Tools)
+                {
+                    <button type="button" class="@(_category == category ? "on" : "")" aria-pressed="@(_category == category)"
+                            @onclick="@(() => ChooseCategoryAsync(category))">
+                        <span class="tool-icon @category.ToLowerInvariant()"></span>@label
                     </button>
-                </div>
-                <ul>
-                    @foreach (var variant in _garden.Variants)
-                    {
-                        <li @key="variant.Id">
-                            <span>@variant.Name</span>
-                            <button type="button" class="@Active(_garden.BeforeId == variant.Id)" aria-pressed="@(_garden.BeforeId == variant.Id)"
-                                    @onclick="@(() => ChooseBeforeAsync(variant.Id))">Vorher</button>
-                            <button type="button" class="secondary" disabled="@_before" @onclick="@(() => LoadVariantAsync(variant.Id))">
-                                @(_confirm == ("load", variant.Id) ? "Plan ersetzen?" : "Laden")
-                            </button>
-                            <button type="button" class="secondary" aria-label="Variante löschen" @onclick="@(() => DeleteVariantAsync(variant.Id))">
-                                @(_confirm == ("delete", variant.Id) ? "Löschen?" : "×")
-                            </button>
-                        </li>
-                    }
-                </ul>
-            </details>
-            @if (!_walk)
-            {
-                @if (_before)
-                {
-                    <p class="tool-body muted small">Vorher: die Variante „@_garden.BeforeVariant?.Name“. Wechsle zu „Nachher“, um weiterzuplanen.</p>
                 }
-                else
+            </div>
+            <div class="tool-body">
+                @if (_before && _category != Manage)
                 {
-                <div class="tool-tabs" role="group">
-                    @foreach (var (category, label) in Tools)
-                    {
-                        <button type="button" class="@(_category == category ? "on" : "")" aria-pressed="@(_category == category)"
-                                @onclick="@(() => ChooseCategoryAsync(category))">
-                            <span class="tool-icon @(category == "" ? "select" : category.ToLowerInvariant())"></span>@label
-                        </button>
-                    }
-                </div>
-                <div class="tool-body">
+                    <p class="muted small">Vorher: die Variante „@_garden.BeforeVariant?.Name“. Wechsle zu „Nachher“, um weiterzuplanen.</p>
+                }
                 @if (Suggestions > 0)
                 {
                     <div class="panel suggestion">
                         <span>@Suggestions Vorschläge der KI</span>
                         <button type="button" @onclick="AcceptAsync">Alle übernehmen</button>
                         <button type="button" class="secondary" @onclick="RejectAsync">Verwerfen</button>
+                    </div>
+                }
+                @if (_selection.Count > 1 && !_before)
+                {
+                    <div class="panel properties">
+                        <h2>@_selection.Count Dinge</h2>
+                        <label>Gruppe <input value="@SelectedGroup" maxlength="60" placeholder="Name"
+                            @onchange="@(e => GroupAsync((string?)e.Value))" /></label>
+                        <div class="row">
+                            @if (SelectedGroup is null)
+                            {
+                                <button type="button" @onclick="@(() => GroupAsync())">Gruppieren</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="secondary" @onclick="UngroupAsync">Gruppe auflösen</button>
+                            }
+                            <button type="button" class="danger" @onclick="RemoveMarkedAsync">Löschen</button>
+                        </div>
+                        <p class="muted small">Ziehe eines davon, um alle zu verschieben.</p>
                     </div>
                 }
                 @if (Selected is { } item)
@@ -240,18 +231,7 @@ else
                     </div>
                 }
 
-                    @if (_category == "")
-                    {
-                        @if (Selected is null)
-                        {
-                            <button type="button" class="detect" disabled="@_detecting" @onclick="DetectAsync">
-                                @(_detecting ? "Erkennt …" : "Aus Luftbild erkennen")
-                            </button>
-                            <p class="muted small">Die Erkennung schlägt Bodenbeläge und Bäume vor. Prüfe und korrigiere sie.</p>
-                            <p class="muted small">Klicke etwas im Plan an, um es zu ändern. Ziehe Ecken mit der Maus. Ein Doppelklick auf eine Kante erzeugt eine Ecke. Ein Rechtsklick auf eine Ecke löscht sie.</p>
-                        }
-                    }
-                    else if (_category == "Ground")
+                @if (_category == "Ground" && !_before)
                     {
                         <div class="tiles">
                             @foreach (var surface in Surface.Choosable)
@@ -260,7 +240,7 @@ else
                             }
                         </div>
                     }
-                    else if (_category == "Plants")
+                    else if (_category == "Plants" && !_before)
                     {
                         <div class="segmented wide">
                             <button type="button" class="@Active(!_asBed)" @onclick="@(() => SetAsBedAsync(false))">Einzelpflanze</button>
@@ -279,7 +259,7 @@ else
                             </div>
                         }
                     }
-                    else
+                    else if (_category == "Objects" && !_before)
                     {
                         <div class="tiles">
                             @foreach (var furnishing in Furnishing.All)
@@ -290,22 +270,49 @@ else
                             @Tile(ItemKind.Light, null, "Licht", "background:#ffd27a", "round glow")
                         </div>
                     }
+                @if (_category == Manage && Selected is null && _selection.Count == 0)
+                {
+                    <h3>Varianten</h3>
+                <div class="row">
+                    <input @bind="_variantName" @bind:event="oninput" maxlength="60" placeholder="@NextVariantName" aria-label="Name der Variante" />
+                    <button type="button" disabled="@_before" @onclick="SaveVariantAsync">
+                        @(_garden.Variants.Any(v => v.Name == _variantName.Trim()) ? "Überschreiben" : "Speichern")
+                    </button>
                 </div>
-                <details class="layers">
-                    <summary>Ebenen (@Layers.Count)</summary>
-                    <ul>
-                        @foreach (var layer in Layers)
+                <ul class="entries">
+                    @foreach (var variant in _garden.Variants)
+                    {
+                        <li @key="variant.Id">
+                            <span>@variant.Name</span>
+                            <button type="button" class="@Active(_garden.BeforeId == variant.Id)" aria-pressed="@(_garden.BeforeId == variant.Id)"
+                                    @onclick="@(() => ChooseBeforeAsync(variant.Id))">Vorher</button>
+                            <button type="button" class="secondary" disabled="@_before" @onclick="@(() => LoadVariantAsync(variant.Id))">
+                                @(_confirm == ("load", variant.Id) ? "Plan ersetzen?" : "Laden")
+                            </button>
+                            <button type="button" class="secondary" aria-label="Variante löschen" @onclick="@(() => DeleteVariantAsync(variant.Id))">
+                                @(_confirm == ("delete", variant.Id) ? "Löschen?" : "×")
+                            </button>
+                        </li>
+                    }
+                </ul>
+                    <h3>Gruppen</h3>
+                    <ul class="entries">
+                        @foreach (var (name, ids) in Groups)
                         {
-                            <li @key="layer.Id">
-                                <button type="button" class="@(layer.Id == _selected ? "on" : "")" @onclick="@(() => Select(layer.Id))">
-                                    <span>@layer.Name</span><span class="muted small">@KindName(layer.Kind)</span>
-                                </button>
+                            <li @key="name">
+                                <span>@name</span><span class="muted small">@ids.Count</span>
+                                <button type="button" class="secondary" disabled="@_before" @onclick="@(() => ShowSelectionAsync(ids))">Auswählen</button>
                             </li>
                         }
                     </ul>
-                </details>
+                    <p class="muted small">Gruppe anlegen: mit Shift mehrere anklicken oder mit Shift einen Rahmen ziehen.</p>
+                    <h3>Luftbild</h3>
+                    <button type="button" class="secondary" disabled="@(_detecting || _before)" @onclick="DetectAsync">
+                        @(_detecting ? "Erkennt …" : "Aus Luftbild erkennen")
+                    </button>
+                    <p class="muted small">Ziehe Ecken mit der Maus. Ein Doppelklick auf eine Kante erzeugt eine Ecke. Ein Rechtsklick auf eine Ecke löscht sie.</p>
                 }
-            }
+            </div>
         </aside>
 
         <section class="season">
@@ -384,9 +391,9 @@ else
     private readonly Stack<string> _undo = new();
     private CancellationTokenSource? _saving;
     private bool _unsaved;
-    private Guid? _selected;
+    private List<Guid> _selection = [];
     private (ItemKind Kind, string? Type)? _add;
-    private string _category = "";
+    private string _category = Manage;
     private bool _asBed;
     private int _month = DateTime.Now.Month;
     private readonly SemaphoreSlim _save = new(1, 1);
@@ -397,7 +404,7 @@ else
     private bool _walk, _night, _aerial = true, _drawn;
     private string? _status, _message;
 
-    private Item? Selected => _before ? null : _garden?.Items.FirstOrDefault(i => i.Id == _selected);
+    private Item? Selected => _before || _selection.Count != 1 ? null : _garden?.Items.FirstOrDefault(i => i.Id == _selection[0]);
 
     private IEnumerable<(Item Item, Species Species)> Planted => (_before ? _garden!.Before : _garden!.Items)
         .Where(i => i.Kind is ItemKind.Plant or ItemKind.Bed)
@@ -434,7 +441,7 @@ else
 
     private async Task DrawAsync()
     {
-        var scene = Scene.Of(_garden!, _before, _month, _night, _aerial, _selected, _add is { } a && IsArea(a),
+        var scene = Scene.Of(_garden!, _before, _month, _night, _aerial, _selection, _add is { } a && IsArea(a),
             _add is { } p && !IsArea(p));
         var view = _walk ? _walkView : _plan;
         if (view is not null) await CallJsAsync(async () => await view.InvokeVoidAsync("render", scene));
@@ -472,7 +479,8 @@ else
 
     private Task CompareAsync(bool before)
     {
-        (_before, _add, _selected, _confirm) = (before, null, null, default);
+        (_before, _add, _confirm) = (before, null, default);
+        _selection = [];
         return DrawAsync();
     }
 
@@ -490,7 +498,7 @@ else
     private Task LoadVariantAsync(Guid id)
     {
         if (!Confirmed("load", id)) return Task.CompletedTask;
-        _selected = null;
+        _selection = [];
         return EditAsync(() => _garden!.LoadVariant(id));
     }
 
@@ -520,7 +528,7 @@ else
             {
                 _garden!.Items.RemoveAll(i => i.Detected);
                 _garden.Items.InsertRange(0, items); // below what was placed by hand
-                _selected = null;
+                _selection = [];
             });
         }
         catch (HttpRequestException) { _message = "Die Erkennung ist fehlgeschlagen: keine Verbindung."; }
@@ -570,7 +578,7 @@ else
     private Task RejectAsync() => EditAsync(() =>
     {
         _garden!.Items.RemoveAll(i => i.Suggested);
-        _selected = null;
+        _selection = [];
     });
 
     private Task ToggleNightAsync() { _night = !_night; return DrawAsync(); }
@@ -582,11 +590,71 @@ else
         if (_plan is not null) await CallJsAsync(async () => await _plan.InvokeVoidAsync("fit"));
     }
 
-    private static readonly (string Category, string Label)[] Tools =
-        [("", "Auswahl"), ("Ground", "Boden"), ("Plants", "Pflanzen"), ("Objects", "Objekte")];
+    private const string Manage = "Manage";
 
-    /// <summary>Everything the user can change, topmost first.</summary>
-    private List<Item> Layers => [.. _garden!.Items.Where(i => !i.IsSurrounding).Reverse()];
+    private static readonly (string Category, string Label)[] Tools =
+        [("Ground", "Boden"), ("Plants", "Pflanzen"), ("Objects", "Objekte"), (Manage, "Verwalten")];
+
+    private List<(string Name, List<Guid> Ids)> Groups => [.. _garden!.Items.Where(i => i.Group is not null)
+        .GroupBy(i => i.Group!).OrderBy(g => g.Key).Select(g => (g.Key, g.Select(i => i.Id).ToList()))];
+
+    /// <summary>The name shared by everything selected, if it is one group.</summary>
+    private string? SelectedGroup => _garden!.Items.Where(i => _selection.Contains(i.Id)).Select(i => i.Group).Distinct().ToList()
+        is [var name] ? name : null;
+
+    private Task GroupAsync(string? name = null) => EditAsync(() => _garden!.GroupItems(_selection, name));
+
+    private Task UngroupAsync() => EditAsync(() => _garden!.Ungroup(_selection));
+
+    private Task RemoveMarkedAsync() => EditAsync(() =>
+    {
+        _garden!.Items.RemoveAll(i => _selection.Contains(i.Id) && !i.IsSurrounding);
+        _selection = [];
+    });
+
+    private async Task ShowSelectionAsync(List<Guid> ids)
+    {
+        _selection = ids;
+        await DrawAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>A click picks the whole group first, another one the single thing in it.</summary>
+    [JSInvokable]
+    public async Task Select(Guid? id)
+    {
+        if (_before) return;
+        var item = _garden!.Items.FirstOrDefault(i => i.Id == id);
+        var inside = id is { } clicked && _selection.Contains(clicked);
+        await ShowSelectionAsync(item is null ? []
+            : item.Group is null || inside ? [item.Id]
+            : [.. _garden.Items.Where(i => i.Group == item.Group).Select(i => i.Id)]);
+    }
+
+    /// <summary>Shift-click adds to or takes from the selection.</summary>
+    [JSInvokable]
+    public async Task Toggle(Guid id)
+    {
+        if (_before) return;
+        await ShowSelectionAsync(_selection.Contains(id) ? [.. _selection.Where(i => i != id)] : [.. _selection, id]);
+    }
+
+    [JSInvokable]
+    public async Task Mark(Guid[] ids)
+    {
+        if (!_before) await ShowSelectionAsync([.. _selection.Union(ids)]);
+    }
+
+    [JSInvokable]
+    public async Task Move(Guid[] ids, double east, double north)
+    {
+        await EditAsync(() =>
+        {
+            _garden!.Move(ids, east, north);
+            foreach (var item in _garden.Items.Where(i => ids.Contains(i.Id))) (item.Detected, item.Suggested) = (false, false);
+        });
+        StateHasChanged();
+    }
 
     private static string KindName(ItemKind kind) => kind switch
     {
@@ -611,29 +679,20 @@ else
     private Task ChooseCategoryAsync(string category)
     {
         _category = category;
-        _selected = null;
+        _selection = [];
         return StopAddAsync();
     }
 
     private Task PickAsync(ItemKind kind, string? type)
     {
         _add = (kind, type);
-        _selected = null;
+        _selection = [];
         return DrawAsync();
     }
 
     private Task SetAsBedAsync(bool asBed) { _asBed = asBed; return StopAddAsync(); }
 
     private Task StopAddAsync() { _add = null; return DrawAsync(); }
-
-    [JSInvokable]
-    public async Task Select(Guid? id)
-    {
-        if (_before) return;
-        _selected = id;
-        await DrawAsync();
-        StateHasChanged();
-    }
 
     /// <summary>A shape was dragged or got corners added or removed; no id means the plot.</summary>
     [JSInvokable]
@@ -670,7 +729,7 @@ else
         if (add.Kind == ItemKind.Bed) SetSpecies(item, add.Type!);
         else SetType(item, add.Type!);
         _add = null;
-        _selected = item.Id;
+        _selection = [item.Id];
         await EditAsync(() => _garden!.Items.Add(item));
         StateHasChanged();
     }
@@ -678,7 +737,7 @@ else
     [JSInvokable]
     public async Task DeleteSelected()
     {
-        await RemoveAsync();
+        await (_selection.Count > 1 ? RemoveMarkedAsync() : RemoveAsync());
         StateHasChanged();
     }
 
@@ -716,12 +775,12 @@ else
         var copy = JsonSerializer.Deserialize<Item>(JsonSerializer.Serialize(item, Json), Json)!;
         copy.Id = Guid.NewGuid();
         copy.Points = [new(item.Points[0].X + item.Size, item.Points[0].Y)];
-        _selected = copy.Id;
+        _selection = [copy.Id];
         await EditAsync(() => _garden!.Items.Add(copy));
     }
 
     private Task RemoveAsync() => Selected is { IsSurrounding: false } item
-        ? EditAsync(() => { _garden!.Items.Remove(item); _selected = null; })
+        ? EditAsync(() => { _garden!.Items.Remove(item); _selection = []; })
         : Task.CompletedTask;
 
     private async Task EditAsync(Action change)
@@ -783,7 +842,8 @@ else
     {
         _saving?.Cancel();
         _garden = await Api.GardenAsync(Id);
-        (_unsaved, _selected, _status) = (false, null, "Neu geladen");
+        (_unsaved, _status) = (false, "Neu geladen");
+        _selection = [];
         _undo.Clear();
         _message = "Der Garten wurde woanders geändert und ist neu geladen. Wiederhole deine letzte Änderung.";
         await DrawAsync();
