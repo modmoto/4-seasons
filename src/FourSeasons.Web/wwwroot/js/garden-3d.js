@@ -80,9 +80,9 @@ function drape(geometry, relief) {
 }
 
 const shared = {
-    cylinder: new THREE.CylinderGeometry(0.7, 1, 1, 7).translate(0, 0.5, 0),
-    cone: new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0),
-    ball: new THREE.IcosahedronGeometry(1, 1),
+    cylinder: new THREE.CylinderGeometry(0.7, 1, 1, 20).translate(0, 0.5, 0),
+    cone: new THREE.ConeGeometry(1, 1, 20).translate(0, 0.5, 0),
+    ball: new THREE.IcosahedronGeometry(1, 4),
     dot: new THREE.IcosahedronGeometry(1, 0)
 };
 
@@ -235,20 +235,24 @@ function surroundings(world, scene, night, winter) {
 }
 
 // small flowers strewn over the grass
-function meadow(parent, item, lift) {
+function meadow(parent, grown, item, lift) {
     const xs = item.points.map(p => p.x), ys = item.points.map(p => p.y), rnd = random(seedOf(item.id));
     const [west, south, width, depth] = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
     const count = Math.min(1500, Math.ceil(width * depth * 6)), m = new THREE.Matrix4();
     for (const color of ['#ffffff', '#f7d23e', '#c468c9']) {
-        const dots = new THREE.InstancedMesh(shared.dot, material(color), Math.ceil(count / 3));
+        const dots = !grown && new THREE.InstancedMesh(shared.dot, material(color), Math.ceil(count / 3));
         let used = 0;
-        for (let i = 0; i < dots.instanceMatrix.count; i++) {
+        for (let i = 0; i < Math.ceil(count / 3); i++) {
             const x = west + rnd() * width, y = south + rnd() * depth;
-            if (inside(item.points, x, y))
-                dots.setMatrixAt(used++, m.makeScale(0.025, 0.02, 0.025).setPosition(x, lift + rise(x, y) + 0.05 + rnd() * 0.05, -y));
+            if (!inside(item.points, x, y)) continue;
+            const spot = at(x, y, lift + 0.05 + rnd() * 0.05);
+            if (grown) grown.strew(color, spot, 0.05 + rnd() * 0.025, rnd);
+            else dots.setMatrixAt(used++, m.makeScale(0.025, 0.02, 0.025).setPosition(spot));
         }
-        dots.count = used;
-        parent.add(dots);
+        if (dots) {
+            dots.count = used;
+            parent.add(dots);
+        }
     }
 }
 
@@ -568,7 +572,7 @@ function build(scene, redraw) {
         else if (item.kind === 'Surface') {
             const lift = 0.015 + Math.min(layer++, 40) * 0.001;
             area(world, item.points, 0, ground(item.type, item.color), lift);
-            if (item.type === 'meadow') meadow(world, item, lift);
+            if (item.type === 'meadow') meadow(world, grown, item, lift);
         }
         else if (item.kind === 'Object') furnishing(world, item, night);
         else if (item.kind === 'Bed') bed(world, grown, item);

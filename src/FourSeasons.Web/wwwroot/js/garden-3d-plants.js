@@ -1,5 +1,6 @@
 import * as THREE from '../lib/three/three.module.js';
 import { sway } from './garden-3d-wind.js';
+import { flower, DAISY, TULIP, ROSE, ANEMONE, CLUSTER, SPIKE, BELL, BALL, STAR, BLOSSOM, PLUME } from './garden-3d-flowers.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -13,9 +14,6 @@ const SUITS = {
     Tree: ['leaf-beech', 'leaf-oak', 'leaf', 'leaf-narrow'], Shrub: ['leaf', 'leaf-narrow', 'leaf-sprig', 'leaf-beech'],
     Climber: ['leaf', 'leaf-beech'], GroundCover: ['leaf-sprig', 'leaf'], Perennial: ['leaf-narrow', 'leaf', 'leaf-beech']
 };
-// cells of the flower picture
-const DAISY = 0, CUP = 1, CLUSTER = 2, SPIKE = 3, BLOSSOM = 4, PLUME = 5, STAR = 6, BELL = 7;
-
 const image = file => new THREE.ImageLoader().loadAsync(new URL(`../textures/${file}.jpg`, import.meta.url).href);
 const hash = text => [...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 1000003, 17);
 
@@ -141,74 +139,6 @@ function single(g, rnd, leaves) {
     g.drawImage(leaf, -leaf.width / 2, -leaf.height);
 }
 
-function petal(g, length, width, light) {
-    const gradient = g.createLinearGradient(0, 0, 0, -length);
-    gradient.addColorStop(0, `rgb(${light - 70},${light - 70},${light - 70})`);
-    gradient.addColorStop(0.35, `rgb(${light},${light},${light})`);
-    gradient.addColorStop(1, `rgb(${light - 15},${light - 15},${light - 15})`);
-    g.fillStyle = gradient;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.bezierCurveTo(width, -length * 0.3, width * 0.8, -length, 0, -length);
-    g.bezierCurveTo(-width * 0.8, -length, -width, -length * 0.3, 0, 0);
-    g.fill();
-}
-
-function bloom(g, x, y, r, petals, width, rnd, heart = 0.22) {
-    g.save();
-    g.translate(x, y);
-    g.rotate(rnd() * 6.3);
-    for (let i = 0; i < petals; i++) {
-        g.rotate(Math.PI * 2 / petals);
-        petal(g, r, width * r, 228 + Math.floor(rnd() * 27));
-    }
-    g.fillStyle = 'rgb(95,85,60)';
-    g.beginPath();
-    g.arc(0, 0, r * heart, 0, 7);
-    g.fill();
-    g.restore();
-}
-
-function flowerCell(g, i, rnd) {
-    switch (i) {
-        case DAISY: bloom(g, 128, 128, 118, 18, 0.13, rnd, 0.26); break;
-        case CUP: bloom(g, 128, 128, 115, 6, 0.55, rnd, 0.16); break;
-        case CLUSTER: for (let k = 0; k < 40; k++) {
-            const a = rnd() * 6.3, d = Math.sqrt(rnd()) * 95;
-            bloom(g, 128 + Math.cos(a) * d, 128 + Math.sin(a) * d * 0.8, 16 + rnd() * 8, 5, 0.6, rnd);
-        } break;
-        case SPIKE: for (let k = 0; k < 46; k++) {
-            const t = k / 46, w = 34 * (1 - t * 0.7);
-            bloom(g, 128 + (rnd() - 0.5) * w * 2, 250 - t * 240, 15 * (1 - t * 0.5) + rnd() * 4, 5, 0.6, rnd);
-        } break;
-        case BLOSSOM: for (let k = 0; k < 9; k++) {
-            const a = rnd() * 6.3, d = Math.sqrt(rnd()) * 80;
-            bloom(g, 128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 30 + rnd() * 12, 5, 0.75, rnd, 0.2);
-        } break;
-        case PLUME: {
-            g.strokeStyle = 'rgb(225,225,225)';
-            for (let k = 0; k < 160; k++) {
-                const t = rnd(), x = 128 + (rnd() - 0.5) * 70 * Math.sin(t * Math.PI), y = 250 - t * 240;
-                g.lineWidth = 1 + rnd() * 2;
-                g.beginPath();
-                g.moveTo(128, y + 10);
-                g.lineTo(x, y);
-                g.stroke();
-            }
-            break;
-        }
-        case STAR: for (let k = 0; k < 14; k++)
-            bloom(g, 20 + rnd() * 216, 20 + rnd() * 216, 18 + rnd() * 8, 5, 0.5, rnd); break;
-        default: for (let k = 0; k < 7; k++) { // bells hanging from an arching stalk
-            const x = 40 + k * 28, y = 60 + Math.pow((k - 3) / 3, 2) * -30 + 60;
-            g.save();
-            g.translate(x, y);
-            petal(g, -40, 0.7, 240);
-            g.restore();
-        }
-    }
-}
-
 let kit;
 
 // loads the leaf photos and the bark once; until then, or if that fails, plants stay simple shapes
@@ -234,8 +164,7 @@ export async function loadPlants(random) {
     const needles = [...sheets.fir, ...sheets.needles];
     kit = {
         twigs, singles, bark: wood[0], barkRelief: wood[1],
-        needles: atlas(2, 2, (g, i) => single(g, rnd, i < 2 ? sheets.fir : needles)),
-        flowers: atlas(4, 2, (g, i) => flowerCell(g, i, rnd))
+        needles: atlas(2, 2, (g, i) => single(g, rnd, i < 2 ? sheets.fir : needles))
     };
 }
 
@@ -267,23 +196,29 @@ export function planting(night) {
     const cell = (index, columns, rows) => (u, w) =>
         [((index % columns) + u) / columns, (Math.floor(index / columns) + w) / rows];
 
-    // a card that grows from its base along dir and droops a little at its end
-    function card(b, base, dir, side, length, width, normal, light, uv) {
-        const droop = dir.clone().addScaledVector(UP, -0.35).normalize();
-        const mid = base.clone().addScaledVector(dir, length * 0.5), tip = mid.clone().addScaledVector(droop, length * 0.5);
-        const rows = [[base, 1], [mid, 0.5], [tip, 0]];
-        for (let r = 0; r < 2; r++) {
-            const [a, va] = rows[r], [c, vc] = rows[r + 1];
-            const corners = [a.clone().addScaledVector(side, -width / 2), a.clone().addScaledVector(side, width / 2),
-                c.clone().addScaledVector(side, width / 2), c.clone().addScaledVector(side, -width / 2)];
-            quad(b, corners, corners.map(() => normal), [uv(0, va), uv(1, va), uv(1, vc), uv(0, vc)], corners.map(light),
-                corners.map((p, i) => 0.3 * (1 - (i < 2 ? va : vc)) + 0.7 * swing(p)));
+    // a card that grows from its base along dir, droops at its end and is folded along its middle
+    function card(b, base, dir, side, length, width, normal, light, uv, rows = 2) {
+        const face = new THREE.Vector3().crossVectors(side, dir).normalize();
+        if (face.dot(normal) < 0) face.negate();
+        const grid = [], spine = base.clone(), step = dir.clone();
+        for (let r = 0; r <= rows; r++) {
+            const t = r / rows;
+            if (r) spine.addScaledVector(step.copy(dir).addScaledVector(UP, -0.7 * t * t).normalize(), length / rows);
+            grid.push([-1, 0, 1].map(k => {
+                const p = spine.clone().addScaledVector(side, k * width / 2).addScaledVector(face, (k * k - 0.4) * width * 0.16);
+                const n = normal.clone().addScaledVector(side, -k * 0.45).normalize();
+                return [p, n, uv((k + 1) / 2, 1 - t), light(p) * (k ? 1 : 0.9), 0.3 * t + 0.7 * swing(p)];
+            }));
         }
+        for (let r = 0; r < rows; r++)
+            for (let k = 0; k < 2; k++) {
+                const c = [grid[r][k], grid[r][k + 1], grid[r + 1][k + 1], grid[r + 1][k]];
+                quad(b, c.map(x => x[0]), c.map(x => x[1]), c.map(x => x[2]), c.map(x => x[3]), c.map(x => x[4]));
+            }
     }
 
     // one tube through all points, so that there is no gap where it bends or gets thinner
-    function limb(points, radii, sides = radii[0] > 0.05 ? 8 : 5) {
-        const b = bin('bark', '');
+    function limb(points, radii, sides = radii[0] > 0.05 ? 8 : 5, b = bin('bark', '')) {
         let a = null, run = 0;
         const rings = points.map((point, k) => {
             const along = points[Math.min(k + 1, points.length - 1)].clone().sub(points[Math.max(k - 1, 0)]).normalize();
@@ -299,7 +234,7 @@ export function planting(night) {
         for (let k = 0; k < rings.length - 1; k++)
             for (let i = 0; i < sides; i++) {
                 const corners = [rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i]];
-                for (const j of [0, 1, 2, 0, 2, 3]) push(b, corners[j][0], corners[j][1], corners[j][2], 1);
+                for (const j of [0, 1, 2, 0, 2, 3]) push(b, corners[j][0], corners[j][1], corners[j][2], 1, b.kind === 'bark' ? 0 : swing(corners[j][0]));
             }
     }
 
@@ -328,7 +263,7 @@ export function planting(night) {
     // A crown: round lobes of twigs around a centre; shading darkens the inside like a real crown.
     // Bushes have rounder lobes that reach down to the ground.
     function crown(item, leaves, centre, radius, tall, lobes, perLobe, twigLength, rnd, limbs, bush = true) {
-        const flowers = item.bloom && bin('flowers', item.bloom);
+        const petals = item.bloom;
         const scale = v(1 / radius, 1 / tall, 1 / radius);
         const outward = p => p.clone().sub(centre).multiply(scale).normalize();
         const light = p => {
@@ -354,9 +289,9 @@ export function planting(night) {
                 const length = twigLength * (0.75 + rnd() * 0.5), own = rnd() * 0.15 + tint;
                 const start = spot.clone().addScaledVector(grow, -length * 0.35);
                 if (leaves) card(leaves, start, grow, side, length, length * 0.85, normal, p => light(p) * own, cell(i % 4, 2, 2));
-                if (flowers && (!leaves || rnd() < 0.3))
-                    card(flowers, spot.clone().addScaledVector(out, length * 0.12), grow, side, length * 0.58, length * 0.58,
-                        normal, p => light(p) * 0.45 + 0.6, cell(BLOSSOM, 4, 2));
+                if (petals && (!leaves || rnd() < 0.3))
+                    head(item.bloom, spot.clone().addScaledVector(out, length * 0.2), length * 0.44, BLOSSOM, rnd,
+                        normal.clone().add(out).normalize(), light(spot) * 0.4 + 0.65);
             }
         }
     }
@@ -389,7 +324,7 @@ export function planting(night) {
         const near = r => v(base.x + (rnd() - 0.5) * r, base.y, base.z + (rnd() - 0.5) * r);
         const leaves = item.leaf && bin('twigs', item.leaf, pick(item, 'Shrub'));
         const lobes = clamp(Math.round(size * 2.2), 3, 7);
-        crown(item, leaves, centre, radius, tall, lobes, Math.round(clamp(size * height * 70, 45, 260) / lobes),
+        crown(item, leaves, centre, radius, tall, lobes, Math.round(clamp(size * height * 85, 55, 320) / lobes),
             clamp(Math.min(size, height) * 0.32, 0.2, 0.5), rnd,
             middle => branch(near(radius * 0.4), middle, 0.012 + size * 0.008, item.leaf ? 1 : 2, rnd, 1.3));
     }
@@ -437,29 +372,46 @@ export function planting(night) {
         return spot(1);
     }
 
-    // a flower head on top of a stalk: two crossed cards, tipped towards the light
-    function head(b, at, size, type, rnd, upright = false) {
-        const tilt = upright ? v(0, 1, 0) : v(rnd() - 0.5, 1.4, rnd() - 0.5).normalize();
-        const uv = cell(type, 4, 2), lit = tilt.clone().addScaledVector(UP, 0.5).normalize();
-        if (type === SPIKE || type === PLUME || type === BELL) {
-            const turn = rnd() * Math.PI;
-            for (const a of [turn, turn + Math.PI / 2]) {
-                const side = v(Math.cos(a), 0, Math.sin(a));
-                card(b, at.clone().addScaledVector(UP, -size * 0.05), tilt, side, size * 1.6, size * 0.8, lit, () => 1, uv);
-            }
-            return;
-        }
-        const a = across(tilt), c = new THREE.Vector3().crossVectors(tilt, a);
-        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) =>
-            at.clone().addScaledVector(a, x * size / 2).addScaledVector(c, y * size / 2));
-        quad(b, corners, corners.map(() => lit), [uv(0, 1), uv(1, 1), uv(1, 0), uv(0, 0)], [1, 1, 1, 1]);
-        if (type === CUP) {
-            // the petals stand up around the middle
-            for (let i = 0; i < 3; i++) {
-                const side = a.clone().applyAxisAngle(tilt, i * Math.PI / 3);
-                card(b, at, tilt, side, size * 0.45, size * 0.6, lit, () => 0.95, cell(CUP, 4, 2));
+    const heartOf = color => {
+        const hsl = new THREE.Color(color).getHSL({}, THREE.SRGBColorSpace);
+        return hsl.h > 0.08 && hsl.h < 0.19 && hsl.s > 0.5 ? '#6b4318' : '#e9b51f';
+    };
+
+    // a flower of the given width at a spot, facing along tilt
+    function head(color, at, size, type, rnd, tilt, light = 1) {
+        const shape = flower(type, Math.floor(rnd() * 3));
+        const turn = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, tilt)
+            .multiply(new THREE.Quaternion().setFromAxisAngle(UP, rnd() * 6.3)));
+        const own = light * (0.9 + rnd() * 0.18), half = size / 2;
+        for (const [part, tone] of [[shape.petals, color], [shape.heart, heartOf(color)]]) {
+            if (!part.length) continue;
+            const b = bin('petals', tone);
+            for (const [p, n, shade] of part) {
+                const spot = p.clone().multiplyScalar(half).applyMatrix4(turn).add(at);
+                push(b, spot, n.clone().applyMatrix4(turn), [0, 0], shade * own, swing(spot));
             }
         }
+    }
+
+    const nod = (rnd, much) => v((rnd() - 0.5) * much, 1, (rnd() - 0.5) * much).normalize();
+
+    // a bent green stem from the ground; returns its tip and the points it runs through
+    function stem(b, root, height, lean, thick, rnd) {
+        const turn = rnd() * Math.PI * 2, out = v(Math.cos(turn), 0, Math.sin(turn));
+        const points = [0, 0.33, 0.66, 1].map(t => root.clone().addScaledVector(out, lean * t * t).addScaledVector(UP, height * t));
+        limb(points, [thick, thick * 0.85, thick * 0.7, thick * 0.55], 5, b);
+        return points;
+    }
+    const along = (points, t) => {
+        const k = Math.min(points.length - 2, Math.floor(t * (points.length - 1)));
+        return points[k].clone().lerp(points[k + 1], t * (points.length - 1) - k);
+    };
+
+    // a single leaf standing out from a spot towards the angle a
+    function leafAt(b, at, a, rise, length, broad, rnd, light) {
+        const out = v(Math.cos(a), rise, Math.sin(a)).normalize();
+        card(b, at, out, across(out), length, length * broad, out.clone().add(UP.clone().multiplyScalar(2)).normalize(),
+            light, cell(Math.floor(rnd() * 4), 2, 2), 3);
     }
 
     function perennial(item, base, size, height, rnd) {
@@ -467,55 +419,64 @@ export function planting(night) {
         const kind = hash(`${item.name ?? ''}${item.bloom ?? ''}${item.leaf ?? ''}`);
         const near = radius => v(base.x + (rnd() - 0.5) * radius * 2, base.y, base.z + (rnd() - 0.5) * radius * 2);
         const blades = bin('blades', item.leaf ?? '#8a7a55');
-        const flowers = item.bloom && bin('flowers', item.bloom);
-        const type = grass ? PLUME : bulb ? [CUP, CUP, STAR, BELL][kind % 4] : [DAISY, CUP, CLUSTER, SPIKE, DAISY, CLUSTER][kind % 6];
+        const green = bin('stems', item.leaf ?? '#8a7a55');
+        const type = bulb ? [TULIP, TULIP, BALL, BELL][kind % 4] : [DAISY, ROSE, CLUSTER, SPIKE, ANEMONE, CLUSTER][kind % 6];
+        const lit = p => 0.55 + 0.55 * (p.y - base.y) / height;
         if (grass) {
-            for (let i = 0; i < 110; i++) {
+            for (let i = 0; i < 130; i++) {
                 const tip = blade(blades, near(r * 0.15), height * (0.5 + rnd() * 0.5), r * (0.2 + rnd()), 0.007, rnd);
-                if (flowers && i % 8 === 0) head(flowers, tip, height * 0.25, PLUME, rnd);
+                if (item.bloom && i % 9 === 0) head(item.bloom, tip, height * 0.22, PLUME, rnd, nod(rnd, 0.6));
             }
             return;
         }
         if (bulb) {
-            for (let i = 0; i < 8; i++) blade(blades, near(r * 0.2), height * (0.35 + rnd() * 0.4), r * (0.3 + rnd() * 0.4), 0.014, rnd);
-            for (let i = 0; i < (flowers ? 5 : 0); i++) {
-                const tip = blade(blades, near(r * 0.3), height * (0.8 + rnd() * 0.25), r * 0.1, 0.004, rnd);
-                head(flowers, tip, 0.07 + r * 0.05, type, rnd, type === CUP);
+            for (let i = 0; i < 10; i++) blade(blades, near(r * 0.2), height * (0.35 + rnd() * 0.45), r * (0.3 + rnd() * 0.5), 0.02, rnd);
+            for (let i = 0; i < (item.bloom ? 6 : 0); i++) {
+                const points = stem(green, near(r * 0.45), height * (0.75 + rnd() * 0.3), r * 0.15, 0.007, rnd);
+                const wide = type === TULIP ? 0.085 : type === BALL ? 0.1 : 0.14;
+                head(item.bloom, points[3], wide * (0.85 + rnd() * 0.3) + r * 0.03, type, rnd, nod(rnd, 0.25));
             }
             return;
         }
-        // leafy stalks around a clump of leaves
+        // a rosette of leaves below leafy stems that carry the flowers
         const leaf = item.leaf && bin('singles', item.leaf, pick(item, 'Perennial'));
-        const stalks = item.leaf && bin('twigs', item.leaf, pick(item, 'Perennial'));
         if (leaf)
-            for (let i = 0; i < 12; i++) {
-                const a = rnd() * 6.3, out = v(Math.cos(a), 0.6 + rnd() * 0.6, Math.sin(a)).normalize();
-                const length = Math.min(0.3, height * 0.45) * (0.7 + rnd() * 0.5);
-                card(leaf, near(r * 0.15), out, across(out), length, length * 0.6, out.clone().add(UP).normalize(),
-                    p => 0.55 + 0.5 * (p.y - base.y) / height, cell(i % 4, 2, 2));
+            for (let i = 0; i < 18; i++) {
+                const length = clamp(height * 0.4, 0.08, 0.28) * (0.7 + rnd() * 0.5);
+                leafAt(leaf, near(r * 0.18), i * 2.4, 0.35 + rnd() * 0.9, length, 0.55, rnd, lit);
             }
-        const count = Math.round(5 + r * 8);
+        const count = Math.round(6 + r * 9);
         for (let i = 0; i < count; i++) {
-            const root = near(r * 0.25), grow = v((rnd() - 0.5) * 0.7, 1, (rnd() - 0.5) * 0.7).normalize();
-            const length = height * (0.7 + rnd() * 0.35);
-            if (stalks) card(stalks, root, grow, across(grow).applyAxisAngle(grow, rnd() * 3), length, length * 0.55,
-                grow.clone().multiplyScalar(0.5).add(UP).normalize(), p => 0.5 + 0.6 * (p.y - base.y) / height, cell(i % 4, 2, 2));
-            if (flowers) head(flowers, root.clone().addScaledVector(grow, length * 0.92),
-                (type === SPIKE ? 0.12 : 0.09) + r * 0.06 * (0.8 + rnd() * 0.4), type, rnd);
+            const tall = height * (0.7 + rnd() * 0.35) * (type === SPIKE ? 0.72 : 1);
+            const points = stem(green, near(r * 0.3), tall, r * (0.1 + rnd() * 0.35), 0.006, rnd);
+            for (let k = 0; leaf && k < 6; k++) {
+                const t = 0.12 + k * 0.12;
+                leafAt(leaf, along(points, t), k * 2.4 + i, 0.25 + rnd() * 0.5,
+                    clamp(height * 0.22, 0.05, 0.14) * (1.15 - t * 0.6), 0.5, rnd, lit);
+            }
+            if (!item.bloom) continue;
+            const wide = { [DAISY]: 0.11, [ROSE]: 0.11, [CLUSTER]: 0.15, [SPIKE]: 0.11, [ANEMONE]: 0.1 }[type] + r * 0.05;
+            head(item.bloom, points[3], wide * (0.8 + rnd() * 0.4), type, rnd, nod(rnd, type === SPIKE ? 0.2 : 0.7));
+            // a bud or a second, smaller flower on a side stem
+            if (type !== SPIKE && rnd() < 0.6) {
+                const from = along(points, 0.55 + rnd() * 0.25), a = rnd() * 6.3;
+                const to = from.clone().add(v(Math.cos(a) * 0.07, height * 0.18, Math.sin(a) * 0.07));
+                limb([from, from.clone().lerp(to, 0.5).add(v(Math.cos(a) * 0.02, 0, Math.sin(a) * 0.02)), to], [0.004, 0.0035, 0.003], 4, green);
+                head(item.bloom, to, wide * 0.55, type, rnd, nod(rnd, 0.9), 0.95);
+            }
         }
     }
 
     function groundCover(item, base, size, height, rnd) {
         const r = size / 2, leaf = item.leaf && bin('singles', item.leaf, pick(item, 'GroundCover'));
-        const flowers = item.bloom && bin('flowers', item.bloom);
-        const count = clamp(Math.round(size * size * 70), 16, 160);
+        const count = clamp(Math.round(size * size * 90), 24, 200);
         for (let i = 0; i < count; i++) {
             const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r;
             const root = v(base.x + Math.cos(a) * d, base.y + 0.01, base.z + Math.sin(a) * d);
-            const out = v(Math.cos(a + (rnd() - 0.5)), 0.35 + rnd() * 0.5, Math.sin(a + (rnd() - 0.5))).normalize();
-            const length = Math.max(height, 0.1) * (0.8 + rnd() * 0.6);
-            if (leaf) card(leaf, root, out, across(out), length, length * 0.7, UP, p => 0.6 + 0.4 * (1 - d / r) * 0.3 + (p.y - base.y) * 2, cell(i % 4, 2, 2));
-            if (flowers && i % 3 === 0) head(flowers, root.clone().add(v(0, height * (0.6 + rnd() * 0.5), 0)), 0.12, STAR, rnd, true);
+            const length = Math.max(height, 0.1) * (0.65 + rnd() * 0.55);
+            if (leaf) leafAt(leaf, root, a + (rnd() - 0.5) * 2, 0.35 + rnd() * 0.7, length, 0.75, rnd, p => 0.65 + (p.y - base.y) * 2.5 - d / r * 0.1);
+            if (item.bloom && i % 2 === 0)
+                head(item.bloom, root.clone().add(v(0, height * (0.55 + rnd() * 0.45), 0)), 0.065 + rnd() * 0.025, STAR, rnd, nod(rnd, 0.6));
         }
     }
 
@@ -541,21 +502,26 @@ export function planting(night) {
     function material({ kind, color, picture }) {
         if (kind === 'bark')
             return new THREE.MeshStandardMaterial({ map: kit.bark, normalMap: kit.barkRelief, roughness: 1, vertexColors: true });
-        const tint = new THREE.Color(color), textured = kind !== 'blades';
+        const tint = new THREE.Color(color), textured = kind !== 'blades' && kind !== 'stems' && kind !== 'petals';
         if (textured) tint.multiplyScalar(1 / GREY_LINEAR);
         // leaves and petals let some light through
-        const glow = night ? 0.004 : kind === 'flowers' ? 0.12 : 0.03;
+        const glow = night ? 0.004 : kind === 'petals' ? 0.1 : 0.03;
         const map = !textured ? null : kind === 'twigs' || kind === 'singles' ? kit[kind][picture] : kit[kind];
         const m = new THREE.MeshStandardMaterial({
-            color: tint, map, roughness: 0.78, emissive: tint, emissiveMap: map, emissiveIntensity: glow, vertexColors: true,
+            color: tint, map, roughness: kind === 'petals' ? 0.6 : 0.78, emissive: tint, emissiveMap: map, emissiveIntensity: glow, vertexColors: true,
             alphaTest: textured ? 0.45 : 0, alphaToCoverage: textured, side: THREE.DoubleSide
         });
-        sway(m, kind === 'twigs' ? 0.06 : 0.04, night ? 0 : kind === 'needles' ? 0.25 : 0.7, true);
+        sway(m, kind === 'twigs' ? 0.06 : 0.04, night ? 0 : kind === 'needles' ? 0.25 : kind === 'petals' ? 0.35 : 0.7, true);
         return m;
     }
 
     return {
         add,
+        // a small flower in the grass
+        strew(color, at, size, rnd) {
+            [ground, tall] = [at.y - 0.3, 1];
+            head(color, at, size, STAR, rnd, nod(rnd, 0.5));
+        },
         into(parent) {
             for (const b of bins.values()) {
                 if (!b.position.length) continue;
