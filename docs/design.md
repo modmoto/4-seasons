@@ -38,6 +38,10 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - ASP.NET + Blazor WebAssembly, hexagonal, MongoDB, Login über IdentityServer.
 - `Domain`: Geometrie, Garden, Species, Monatsbild.
 - 2D: SVG (`wwwroot/js/garden-plan.js`). 3D: Three.js (`wwwroot/js/garden-3d.js`, Bibliothek in `wwwroot/lib/three`).
+- 3D-Licht (`wwwroot/js/garden-3d-light.js`): eigener Himmel als Umgebungslicht, weiche Sonnenschatten, eigene
+  Umgebungsverdeckung ohne Zusatzbibliothek. Gezeichnet wird nur, wenn sich das Bild ändert.
+- 3D-Oberflächen (`wwwroot/js/garden-3d-surfaces.js`): CC0-Fotos aus `wwwroot/textures`, eingefärbt auf die Farbe aus
+  dem Katalog. Ohne Bild bleibt die einfache Farbe.
 - .NET hält das Modell. JavaScript zeichnet und meldet Änderungen.
 - Koordinaten: Meter ab einem Ursprung pro Garden, x = Ost, y = Nord.
 - Mit Login gehören Gärten einem User. Gartendaten liegen nur in der Datenbank, nie im Repo.
@@ -68,3 +72,5 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Eigene Species anlegen.
 - Fotos pro Pflanze.
 - Platzhalter-Icons ersetzen.
+- 3D-Optik: glTF-Modelle (nur CC0) fehlen. Der Service Worker muss die neuen Dateitypen cachen.
+- 3D-Flüssigkeit auf echtem Tablet prüfen.

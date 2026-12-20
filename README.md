@@ -4,6 +4,15 @@ Garden planner: enter an address, edit the plot, plant, walk through it in 3D an
 Design: [docs/design.md](docs/design.md). Cadastre and aerial photos © LGL, www.lgl-bw.de (dl-de/by-2-0);
 address search © OpenStreetMap contributors; three.js (MIT, see `src/FourSeasons.Web/wwwroot/lib/three/LICENSE`).
 
+Textures in `src/FourSeasons.Web/wwwroot/textures` (all CC0, shrunk to 512 px):
+[Grass004](https://ambientcg.com/view?id=Grass004) from ambientCG; from Poly Haven
+[gravel_floor_02](https://polyhaven.com/a/gravel_floor_02), [rectangular_paving](https://polyhaven.com/a/rectangular_paving),
+[patio_tiles](https://polyhaven.com/a/patio_tiles), [cobblestone_floor_08](https://polyhaven.com/a/cobblestone_floor_08),
+[weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks), [wood_chips](https://polyhaven.com/a/wood_chips),
+[brown_mud_03](https://polyhaven.com/a/brown_mud_03), [sand_01](https://polyhaven.com/a/sand_01),
+[white_rough_plaster](https://polyhaven.com/a/white_rough_plaster), [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02),
+[grey_roof_tiles_02](https://polyhaven.com/a/grey_roof_tiles_02), [asphalt_02](https://polyhaven.com/a/asphalt_02).
+
 ## Run locally
 
 Requirements: .NET 11.0 SDK, MongoDB on `localhost:27017`.

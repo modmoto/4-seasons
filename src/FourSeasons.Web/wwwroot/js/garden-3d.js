@@ -1,4 +1,6 @@
 import * as THREE from '../lib/three/three.module.js';
+import { lighting } from './garden-3d-light.js';
+import { dress } from './garden-3d-surfaces.js';
 
 const EYE = 1.6;
 // on a flat screen true measures look small, so the surroundings are enlarged
@@ -6,7 +8,9 @@ const SIZE = 1.3;
 // degrees across the screen: a wider view makes everything look small
 const VIEW = 62;
 const vertical = aspect => Math.min(55, 2 * Math.atan(Math.tan(VIEW * Math.PI / 360) / aspect) * 180 / Math.PI);
-const material = (color, options = {}) => new THREE.MeshLambertMaterial({ color, ...options });
+const material = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.92, ...options });
+// a material that gets a picture from textures/, see garden-3d-surfaces.js
+const skinned = (color, skin, options = {}) => material(color, { ...options, userData: { skin } });
 // same picture on every redraw
 const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const seedOf = id => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1;
@@ -57,7 +61,7 @@ function roof(parent, points, height, mat) {
 }
 
 function windows(parent, points, height, night) {
-    const mat = night ? new THREE.MeshBasicMaterial({ color: '#ffd98a' }) : material('#9fc3d9');
+    const mat = night ? new THREE.MeshBasicMaterial({ color: '#ffd98a' }) : material('#5f7f99', { roughness: 0.08, metalness: 0.6 });
     points.forEach((a, i) => {
         const b = points[(i + 1) % points.length], length = Math.hypot(b.x - a.x, b.y - a.y);
         for (let s = 1.5; s < length - 1; s += 2.8)
@@ -158,22 +162,43 @@ function plant(parent, item, x, north, size, height) {
     }
 }
 
+function inside(points, x, y) {
+    return points.reduce((c, a, i) => {
+        const b = points[(i + 1) % points.length];
+        return (a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ? !c : c;
+    }, false);
+}
+
+// small flowers strewn over the grass
+function meadow(parent, item, lift) {
+    const xs = item.points.map(p => p.x), ys = item.points.map(p => p.y), rnd = random(seedOf(item.id));
+    const [west, south, width, depth] = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+    const count = Math.min(1500, Math.ceil(width * depth * 6)), m = new THREE.Matrix4();
+    for (const color of ['#ffffff', '#f7d23e', '#c468c9']) {
+        const dots = new THREE.InstancedMesh(shared.dot, material(color), Math.ceil(count / 3));
+        let used = 0;
+        for (let i = 0; i < dots.instanceMatrix.count; i++) {
+            const x = west + rnd() * width, y = south + rnd() * depth;
+            if (inside(item.points, x, y))
+                dots.setMatrixAt(used++, m.makeScale(0.025, 0.02, 0.025).setPosition(x, lift + 0.05 + rnd() * 0.05, -y));
+        }
+        dots.count = used;
+        parent.add(dots);
+    }
+}
+
 function bed(parent, item) {
-    area(parent, item.points, 0.06, material('#6d5139'), 0);
+    area(parent, item.points, 0.06, skinned('#6d5139', 'soil'), 0);
     if (!item.shape) return;
     // shrubs keep their height and grow into each other, flowers stay low
     const woody = item.shape === 'Shrub' || item.shape === 'Conifer';
     const xs = item.points.map(p => p.x), ys = item.points.map(p => p.y);
     const spread = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
     const step = Math.max(woody ? 0.7 : 0.55, Math.sqrt(spread / 80)), rnd = random(seedOf(item.id));
-    const inside = (x, y) => item.points.reduce((c, a, i) => {
-        const b = item.points[(i + 1) % item.points.length];
-        return (a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ? !c : c;
-    }, false);
     for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step)
         for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step) {
             const px = x + (rnd() - 0.5) * step * 0.4, py = y + (rnd() - 0.5) * step * 0.4;
-            if (inside(px, py))
+            if (inside(item.points, px, py))
                 plant(parent, item, px, py, woody ? step * 1.5 : step, woody ? item.height || 1.2 : Math.min(item.height || 0.45, 0.6));
         }
 }
@@ -201,17 +226,15 @@ function ground(type, color) {
             g.arc(rnd() * 128, rnd() * 128, size * (0.3 + rnd() * 0.5), 0, 7);
             g.fill();
         }
-        if (type === 'meadow')
-            for (let i = 0; i < 60; i++) {
-                g.fillStyle = ['#fff', '#f7d23e', '#c468c9'][i % 3];
-                g.fillRect(rnd() * 126, rnd() * 126, 2, 2);
-            }
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.set(0.6, 0.6); // shape geometry maps one unit to one metre
     texture.colorSpace = THREE.SRGBColorSpace;
-    return material('#ffffff', { map: texture });
+    // the painted speckles stay as long as there is no photo; water and unknown types keep them
+    const skin = { lawn: 'grass', meadow: 'grass', gravel: 'gravel', paving: 'paving', slabs: 'slabs', cobble: 'cobble',
+        deck: 'planks', mulch: 'mulch', soil: 'soil', sand: 'sand' }[type];
+    return material('#ffffff', { map: texture, roughness: type === 'water' ? 0.1 : 0.95, userData: { skin, color } });
 }
 
 // posts stay, the leaves swing into the garden around their hinge when open
@@ -296,7 +319,8 @@ function furnishing(world, item, night) {
     group.rotation.y = item.rotation * Math.PI / 180;
     world.add(group);
     const w = item.size, d = item.depth, h = item.height || 1;
-    const main = material(item.color), dark = material('#3c3f44'), wood = material('#6b4f36');
+    const main = material(item.color), dark = material('#3c3f44'), wood = skinned('#6b4f36', 'planks');
+    const boards = skinned(item.color, 'planks');
     // boxes and cylinders stand on their lower face; z points towards the front
     const box = (mat, x, y, z, bw, bh, bd) => mesh(group, new THREE.BoxGeometry(bw, bh, bd).translate(0, bh / 2, 0), mat, v(x, y, z));
     const tube = (mat, x, y, z, radius, height) => mesh(group, shared.cylinder, mat, v(x, y, z), v(radius, height, radius));
@@ -306,7 +330,7 @@ function furnishing(world, item, night) {
     };
     switch (item.type) {
         case 'metal-gate': case 'wooden-door': case 'window-door': case 'picket-gate': case 'double-gate':
-            gate(group, item, main, wood, dark);
+            gate(group, item, item.type === 'metal-gate' ? main : boards, wood, dark);
             break;
         case 'chair': case 'bench':
             legs(h * 0.5, dark);
@@ -332,11 +356,11 @@ function furnishing(world, item, night) {
             break;
         case 'garden-house': case 'greenhouse': {
             const glass = item.type === 'greenhouse';
-            const wall = glass ? material(item.color, { transparent: true, opacity: 0.4 }) : main;
+            const wall = glass ? material(item.color, { transparent: true, opacity: 0.4 }) : boards;
             box(wall, 0, 0, 0, w, h * 0.75, d);
             const slope = Math.hypot(d / 2, h * 0.25), angle = Math.atan2(h * 0.25, d / 2);
             for (const side of [-1, 1]) {
-                const roofHalf = mesh(group, new THREE.BoxGeometry(w + 0.2, 0.06, slope + 0.1), glass ? wall : material('#5e4a38'), v(0, h * 0.875, side * d / 4));
+                const roofHalf = mesh(group, new THREE.BoxGeometry(w + 0.2, 0.06, slope + 0.1), glass ? wall : skinned('#5e4a38', 'tiles-grey'), v(0, h * 0.875, side * d / 4));
                 roofHalf.rotation.x = side * angle;
             }
             if (!glass) box(wood, 0, 0, d / 2 + 0.01, 0.8, h * 0.65, 0.04);
@@ -350,10 +374,10 @@ function furnishing(world, item, night) {
             flowers(group, '#cfeaff', 40, random(7), v(0, h - 0.1, 0), w / 5, 1.2, 0.025);
             break;
         case 'raised-bed': case 'sandbox':
-            box(main, 0, 0, 0, w, h, d);
-            box(material(item.type === 'sandbox' ? '#eedfae' : '#5e432f'), 0, h, 0, w - 0.14, 0.02, d - 0.14);
+            box(boards, 0, 0, 0, w, h, d);
+            box(item.type === 'sandbox' ? skinned('#eedfae', 'sand') : skinned('#5e432f', 'soil'), 0, h, 0, w - 0.14, 0.02, d - 0.14);
             break;
-        case 'compost': box(main, 0, 0, 0, w, h, d); break;
+        case 'compost': box(boards, 0, 0, 0, w, h, d); break;
         case 'rain-barrel': drum(main, w / 2, h); drum(dark, w / 2 - 0.05, 0.03, h); break;
         case 'trampoline':
             for (let i = 0; i < 6; i++) tube(dark, Math.cos(i) * w * 0.45, 0, Math.sin(i) * d * 0.45, 0.04, h);
@@ -381,9 +405,9 @@ function annex(world, item, night) {
             at((a.x + b.x) / 2, (a.y + b.y) / 2, up));
         m.rotation.y = Math.atan2(b.y - a.y, b.x - a.x);
     };
-    const wood = material('#6b4f36'), metal = material('#3c3f44');
+    const wood = skinned('#6b4f36', 'planks'), metal = material('#3c3f44');
     if (item.type === 'balcony') {
-        area(world, pts, 0.18, material(item.color), item.elevation);
+        area(world, pts, 0.18, skinned(item.color, 'plaster'), item.elevation);
         for (const [a, b] of edges) {
             const length = Math.hypot(b.x - a.x, b.y - a.y);
             rail(a, b, top, 0.07, metal);
@@ -391,12 +415,12 @@ function annex(world, item, night) {
                 post(a.x + (b.x - a.x) * s / length, a.y + (b.y - a.y) * s / length, item.elevation + 0.18, top, 0.025, metal);
         }
     } else if (item.type === 'veranda') {
-        area(world, pts, 0.15, material(item.color), item.elevation);
+        area(world, pts, 0.15, skinned(item.color, 'planks'), item.elevation);
         for (const [a, b] of edges) {
             post(a.x, a.y, item.elevation, top, 0.12, wood);
             rail(a, b, top, 0.12, wood);
         }
-        area(world, pts, 0.1, material('#5e4a38'), top);
+        area(world, pts, 0.1, skinned('#5e4a38', 'planks'), top);
     } else if (item.type === 'conservatory') {
         const glass = material(item.color, { transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
         if (night) glass.emissive.set('#8a6a30');
@@ -409,13 +433,14 @@ function annex(world, item, night) {
             rail(a, b, top, 0.1, frame);
             rail(a, b, item.elevation + 0.05, 0.1, frame);
         }
-    } else area(world, pts, top - item.elevation, material(item.color), item.elevation); // overhang
+    } else area(world, pts, top - item.elevation, skinned(item.color, 'plaster'), item.elevation); // overhang
 }
 
 // along the boundary; "none" leaves it open
 function fence(world, ring, type, gates) {
     if (type === 'none') return;
-    const wood = material('#8b7355'), dark = material(type === 'metal' ? '#2f3338' : '#7a5a3c');
+    const wood = skinned('#8b7355', 'planks');
+    const dark = type === 'metal' ? material('#2f3338') : skinned('#7a5a3c', 'planks');
     const box = new THREE.BoxGeometry(1, 1, 1);
     ring.forEach((a, i) => {
         const b = ring[(i + 1) % ring.length], length = Math.hypot(b.x - a.x, b.y - a.y), turn = Math.atan2(b.y - a.y, b.x - a.x);
@@ -455,23 +480,31 @@ function fence(world, ring, type, gates) {
     });
 }
 
-function build(scene) {
+function build(scene, redraw) {
     const world = new THREE.Group();
     const night = scene.night;
     const winter = scene.month <= 2 || scene.month === 12;
-    const earth = mesh(world, new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), material('#8a9470'), v(0, -0.03, 0));
+    const earth = mesh(world, new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), skinned('#8a9470', 'grass'), v(0, -0.03, 0));
     earth.name = 'ground';
-    area(world, scene.boundary, 0, material(winter ? '#8f9c6a' : scene.month >= 10 ? '#8c9c58' : '#79a851'), 0);
+    area(world, scene.boundary, 0, skinned(winter ? '#8f9c6a' : scene.month >= 10 ? '#8c9c58' : '#79a851', 'grass'), 0);
 
     fence(world, scene.boundary, scene.fence,
         scene.items.filter(i => i.gate));
 
-    const houses = { House: ['#e8ddc8', '#8a4b3b'], NeighbourBuilding: ['#d8d3ca', '#6f6a66'], Garage: ['#b9bec4', '#777d84'], Building: ['#a9825c', '#5e4a38'] };
+    // wall colour and picture, roof colour and picture
+    const houses = {
+        House: ['#e8ddc8', 'plaster', '#8a4b3b', 'tiles-clay'], NeighbourBuilding: ['#d8d3ca', 'plaster', '#6f6a66', 'tiles-grey'],
+        Garage: ['#b9bec4', 'plaster', '#777d84', 'asphalt'], Building: ['#a9825c', 'planks', '#5e4a38', 'tiles-grey']
+    };
     let lamps = 0, layer = 0;
     for (const item of scene.items) {
-        if (item.kind === 'Street') area(world, item.points, 0, material('#5d6066'), 0.01);
+        if (item.kind === 'Street') area(world, item.points, 0, skinned('#5d6066', 'asphalt'), 0.01);
         // later surfaces lie on top of earlier ones
-        else if (item.kind === 'Surface') area(world, item.points, 0, ground(item.type, item.color), 0.015 + Math.min(layer++, 40) * 0.001);
+        else if (item.kind === 'Surface') {
+            const lift = 0.015 + Math.min(layer++, 40) * 0.001;
+            area(world, item.points, 0, ground(item.type, item.color), lift);
+            if (item.type === 'meadow') meadow(world, item, lift);
+        }
         else if (item.kind === 'Object') furnishing(world, item, night);
         else if (item.kind === 'Bed') bed(world, item);
         else if (item.kind === 'Annex') annex(world, item, night);
@@ -488,32 +521,46 @@ function build(scene) {
                 world.add(light);
             }
         } else {
-            const [wall, top] = houses[item.kind];
+            const [wall, wallSkin, top, topSkin] = houses[item.kind];
             const height = item.height || 3;
-            area(world, item.points, height, material(wall));
-            if (item.kind === 'Garage') area(world, item.points, 0.15, material(top), height);
-            else roof(world, item.points, height, material(top, { side: THREE.DoubleSide }));
+            area(world, item.points, height, skinned(wall, wallSkin));
+            if (item.kind === 'Garage') area(world, item.points, 0.15, skinned(top, topSkin), height);
+            else roof(world, item.points, height, skinned(top, topSkin, { side: THREE.DoubleSide }));
             if (item.kind === 'House' || item.kind === 'NeighbourBuilding') windows(world, item.points, height, night);
         }
     }
+    world.traverse(o => {
+        if (!o.isMesh) return;
+        // flat areas and see-through panes throw no shadow
+        o.castShadow = o.geometry.type !== 'ShapeGeometry' && !o.material.transparent && !o.material.isMeshBasicMaterial;
+        o.receiveShadow = true;
+    });
+    dress(world, redraw);
     return world;
+}
+
+// the plot with its surroundings, for the shadows
+function extent(data) {
+    const points = [...data.boundary, ...data.items.filter(i => i.kind !== 'Street').flatMap(i => i.points)];
+    const xs = points.map(p => p.x), ys = points.map(p => p.y);
+    const [west, east, south, north] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    return [at((west + east) / 2 * SIZE, (south + north) / 2 * SIZE),
+        Math.min(Math.hypot(east - west, north - south) / 2 * SIZE + 4, 60)];
 }
 
 // First person walk: WASD or arrow keys and dragging; buttons on touch screens.
 export function create(host) {
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     host.replaceChildren(renderer.domElement);
     renderer.domElement.tabIndex = 0;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
     camera.rotation.order = 'YXZ';
-    const sky = new THREE.HemisphereLight('#ffffff', '#556644', 1.6);
-    const sun = new THREE.DirectionalLight('#fff2dd', 1.8);
-    scene.add(sky, sun);
+    const light = lighting(renderer, scene);
 
-    let world, yaw = 0, pitch = -0.05, placed = false, running = false, frame, last = 0, drag;
+    let world, changed = true, drawn, yaw = 0, pitch = -0.05, placed = false, running = false, frame, last = 0, drag;
     const pressed = new Set();
     const keys = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight' };
 
@@ -577,8 +624,15 @@ export function create(host) {
             camera.aspect = width / height;
             camera.fov = vertical(camera.aspect);
             camera.updateProjectionMatrix();
+            light.resize();
+            changed = true;
         }
-        renderer.render(scene, camera);
+        // nothing moves by itself, so a still view costs nothing
+        const view = `${camera.position.x} ${camera.position.z} ${yaw} ${pitch}`;
+        if (!changed && view === drawn) return;
+        changed = false;
+        drawn = view;
+        light.render(camera);
     }
 
     // stand at the street side of the plot and look into the garden
@@ -598,7 +652,7 @@ export function create(host) {
         group.traverse(o => {
             if (!o.isMesh) return;
             if (!Object.values(shared).includes(o.geometry)) o.geometry.dispose();
-            o.material.map?.dispose();
+            if (!o.material.map?.userData.shared) o.material.map?.dispose();
             o.material.dispose();
             if (o.isInstancedMesh) o.dispose();
         });
@@ -608,16 +662,11 @@ export function create(host) {
     return {
         render(data) {
             if (world) dispose(world);
-            world = build(data);
+            world = build(data, () => changed = true);
             scene.add(world);
             enlarge();
-            const winter = data.month <= 2 || data.month >= 11;
-            scene.background = new THREE.Color(data.night ? '#0b1026' : winter ? '#c6d0da' : '#a9d4f5');
-            sky.intensity = data.night ? 0.22 : 1.6;
-            sun.intensity = data.night ? 0.12 : winter ? 1.2 : 1.9;
-            sun.color.set(data.night ? '#8fa6ff' : '#fff2dd');
-            // higher in summer, from the south
-            sun.position.set(20, 15 + 30 * Math.max(0, Math.cos((data.month - 6) * Math.PI / 6)), 30);
+            light.set(data.month, data.night, ...extent(data));
+            changed = true;
             if (!placed) placeCamera(data);
         },
         run(on) {
@@ -632,6 +681,7 @@ export function create(host) {
             running = false;
             cancelAnimationFrame(frame);
             if (world) dispose(world);
+            light.dispose();
             renderer.dispose();
         }
     };
