@@ -1,8 +1,10 @@
 @inherits LayoutComponentBase
 @inject ServerMode Mode
+@using Microsoft.AspNetCore.Components.Sections
 
 <header class="topbar">
     <a href="" class="brand"><img src="favicon.svg" alt="" width="28" height="28" />FourSeasons</a>
+    <SectionOutlet SectionName="headline" />
     @if (!Mode.Open)
     {
         <AccountButton />

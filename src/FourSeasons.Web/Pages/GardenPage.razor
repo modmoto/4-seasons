@@ -6,14 +6,14 @@
 @implements IAsyncDisposable
 @using System.Globalization
 @using System.Text.Json
+@using Microsoft.AspNetCore.Components.Sections
 
 <PageTitle>FourSeasons – Plan</PageTitle>
 
-<div class="garden-head">
-    <a href="">‹ Gärten</a>
-    <h1>@(_garden?.Name ?? "Garten")</h1>
-    <span class="muted small" role="status">@_status</span>
-</div>
+<SectionContent SectionName="headline">
+    <h1 class="headline">@_garden?.Name</h1>
+    <span class="headline-status" role="status">@_status</span>
+</SectionContent>
 
 @if (_garden is null)
 {
@@ -21,38 +21,8 @@
 }
 else
 {
-    <div class="workspace @(_walk ? "walking" : "")">
+    <div class="workspace">
         <section class="stage">
-            <div class="toolbar">
-                <div class="segmented">
-                    <button type="button" class="@Active(!_walk)" @onclick="@(() => SetWalkAsync(false))">Plan</button>
-                    <button type="button" class="@Active(_walk)" @onclick="@(() => SetWalkAsync(true))">3D-Rundgang</button>
-                </div>
-                @if (_garden.Current is not null)
-                {
-                    <div class="segmented" role="group" aria-label="Vergleich">
-                        <button type="button" class="@Active(_before)" @onclick="@(() => CompareAsync(true))">Vorher</button>
-                        <button type="button" class="@Active(!_before)" @onclick="@(() => CompareAsync(false))">Nachher</button>
-                    </div>
-                }
-                @if (!_before)
-                {
-                    <button type="button" class="secondary" @onclick="SaveCurrentStateAsync">
-                        @(_confirmCurrent ? "Ist-Stand überschreiben?" : "Als Ist-Stand speichern")
-                    </button>
-                }
-                @if (_walk)
-                {
-                    <button type="button" class="@Active(_night)" @onclick="ToggleNightAsync">Nacht</button>
-                }
-                else
-                {
-                    <button type="button" class="secondary" disabled="@(_undo.Count == 0)" @onclick="UndoAsync">Rückgängig</button>
-                    <button type="button" class="@Active(_aerial)" @onclick="ToggleAerialAsync">Luftbild</button>
-                    <button type="button" class="secondary" @onclick="FitAsync">Einpassen</button>
-                }
-            </div>
-
             @if (_message is not null)
             {
                 <p class="error" role="status">@_message</p>
@@ -79,12 +49,62 @@ else
             </div>
         </section>
 
-        @if (!_walk)
-        {
-            <aside class="tools" aria-label="Werkzeuge">
+        <aside class="tools" aria-label="Werkzeuge">
+            <div class="view-bar">
+                <div class="segmented wide">
+                    <button type="button" class="@Active(!_walk)" @onclick="@(() => SetWalkAsync(false))">Plan</button>
+                    <button type="button" class="@Active(_walk)" @onclick="@(() => SetWalkAsync(true))">3D-Rundgang</button>
+                </div>
+                @if (_garden.BeforeVariant is not null)
+                {
+                    <div class="segmented wide" role="group" aria-label="Vergleich">
+                        <button type="button" class="@Active(_before)" @onclick="@(() => CompareAsync(true))">Vorher</button>
+                        <button type="button" class="@Active(!_before)" @onclick="@(() => CompareAsync(false))">Nachher</button>
+                    </div>
+                }
+                <div class="icon-bar">
+                    @if (_walk)
+                    {
+                        <button type="button" class="@Active(_night)" @onclick="ToggleNightAsync">Nacht</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="secondary" disabled="@(_before || _undo.Count == 0)" @onclick="UndoAsync">Rückgängig</button>
+                        <button type="button" class="@Active(_aerial)" @onclick="ToggleAerialAsync">Luftbild</button>
+                        <button type="button" class="secondary" @onclick="FitAsync">Einpassen</button>
+                    }
+                </div>
+            </div>
+            <details class="variants">
+                <summary>Varianten (@_garden.Variants.Count)@(_garden.BeforeVariant is { } chosen ? $" · Vorher: {chosen.Name}" : "")</summary>
+                <div class="row">
+                    <input @bind="_variantName" @bind:event="oninput" maxlength="60" placeholder="@NextVariantName" aria-label="Name der Variante" />
+                    <button type="button" disabled="@_before" @onclick="SaveVariantAsync">
+                        @(_garden.Variants.Any(v => v.Name == _variantName.Trim()) ? "Überschreiben" : "Speichern")
+                    </button>
+                </div>
+                <ul>
+                    @foreach (var variant in _garden.Variants)
+                    {
+                        <li @key="variant.Id">
+                            <span>@variant.Name</span>
+                            <button type="button" class="@Active(_garden.BeforeId == variant.Id)" aria-pressed="@(_garden.BeforeId == variant.Id)"
+                                    @onclick="@(() => ChooseBeforeAsync(variant.Id))">Vorher</button>
+                            <button type="button" class="secondary" disabled="@_before" @onclick="@(() => LoadVariantAsync(variant.Id))">
+                                @(_confirm == ("load", variant.Id) ? "Plan ersetzen?" : "Laden")
+                            </button>
+                            <button type="button" class="secondary" aria-label="Variante löschen" @onclick="@(() => DeleteVariantAsync(variant.Id))">
+                                @(_confirm == ("delete", variant.Id) ? "Löschen?" : "×")
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </details>
+            @if (!_walk)
+            {
                 @if (_before)
                 {
-                    <p class="tool-body muted small">Vorher: der gespeicherte Ist-Stand. Wechsle zu „Nachher“, um weiterzuplanen.</p>
+                    <p class="tool-body muted small">Vorher: die Variante „@_garden.BeforeVariant?.Name“. Wechsle zu „Nachher“, um weiterzuplanen.</p>
                 }
                 else
                 {
@@ -285,8 +305,8 @@ else
                     </ul>
                 </details>
                 }
-            </aside>
-        }
+            }
+        </aside>
 
         <section class="season">
             <div class="panel">
@@ -370,8 +390,10 @@ else
     private bool _asBed;
     private int _month = DateTime.Now.Month;
     private readonly SemaphoreSlim _save = new(1, 1);
-    private bool _before, _confirmCurrent, _detecting, _copied;
+    private bool _before, _detecting, _copied;
     private string? _calendar;
+    private string _variantName = "";
+    private (string Action, Guid Id) _confirm;
     private bool _walk, _night, _aerial = true, _drawn;
     private string? _status, _message;
 
@@ -450,15 +472,41 @@ else
 
     private Task CompareAsync(bool before)
     {
-        (_before, _add, _selected, _confirmCurrent) = (before, null, null, false);
+        (_before, _add, _selected, _confirm) = (before, null, null, default);
         return DrawAsync();
     }
 
-    private Task SaveCurrentStateAsync()
+    private string NextVariantName => _garden!.Variants.Count == 0 ? "Ist-Stand" : $"Variante {_garden.Variants.Count + 1}";
+
+    private Task SaveVariantAsync()
     {
-        if (_garden!.Current is not null && !_confirmCurrent) { _confirmCurrent = true; return Task.CompletedTask; }
-        _confirmCurrent = false;
-        return EditAsync(() => _garden!.SaveCurrentState());
+        var name = string.IsNullOrWhiteSpace(_variantName) ? NextVariantName : _variantName;
+        (_variantName, _confirm) = ("", default);
+        return EditAsync(() => _garden!.SaveVariant(name));
+    }
+
+    private Task ChooseBeforeAsync(Guid id) => EditAsync(() => _garden!.BeforeId = id);
+
+    private Task LoadVariantAsync(Guid id)
+    {
+        if (!Confirmed("load", id)) return Task.CompletedTask;
+        _selected = null;
+        return EditAsync(() => _garden!.LoadVariant(id));
+    }
+
+    private Task DeleteVariantAsync(Guid id)
+    {
+        if (!Confirmed("delete", id)) return Task.CompletedTask;
+        if (_garden!.BeforeId == id) _before = false;
+        return EditAsync(() => _garden.DeleteVariant(id));
+    }
+
+    /// <summary>Replacing and deleting take a second click.</summary>
+    private bool Confirmed(string action, Guid id)
+    {
+        var confirmed = _confirm == (action, id);
+        _confirm = confirmed ? default : (action, id);
+        return confirmed;
     }
 
     private async Task DetectAsync()

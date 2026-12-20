@@ -73,9 +73,18 @@ public sealed class Item
     [JsonIgnore] public bool IsSurrounding => Kind is ItemKind.NeighbourBuilding or ItemKind.Street;
 }
 
-/// <summary>A property with everything on and around it.</summary>
-public sealed class Garden
+/// <summary>A saved state of everything on the plot.</summary>
+public sealed class Variant
 {
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "";
+    public List<Item> Items { get; set; } = [];
+}
+
+/// <summary>A property with everything on and around it.</summary>
+public sealed class Garden : IJsonOnDeserialized
+{
+    public const int MaxVariants = 20;
     public const int MaxItems = 2000;
     public const int MaxCorners = 500;
 
@@ -91,13 +100,50 @@ public sealed class Garden
     public List<Point> Boundary { get; set; } = [];
     public List<Item> Items { get; set; } = [];
 
-    /// <summary>The garden as it is today, kept to compare the plan against it; null until saved.</summary>
+    public List<Variant> Variants { get; set; } = [];
+
+    /// <summary>The variant that shows the garden "before".</summary>
+    public Guid? BeforeId { get; set; }
+
+    /// <summary>Only read from gardens saved before there were variants.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<Item>? Current { get; set; }
 
-    /// <summary>What "before" shows: today's garden within today's surroundings.</summary>
-    [JsonIgnore] public IReadOnlyList<Item> Before => [.. Items.Where(i => i.IsSurrounding), .. Current ?? []];
+    [JsonIgnore] public Variant? BeforeVariant => Variants.FirstOrDefault(v => v.Id == BeforeId);
 
-    public void SaveCurrentState() => Current = [.. Items.Where(i => !i.IsSurrounding).Select(i => i.Copy())];
+    /// <summary>What "before" shows: the chosen variant within today's surroundings.</summary>
+    [JsonIgnore] public IReadOnlyList<Item> Before => [.. Items.Where(i => i.IsSurrounding), .. BeforeVariant?.Items ?? []];
+
+    /// <summary>Keeps the plan under a name, replacing a variant of that name. The first one becomes "before".</summary>
+    public Variant SaveVariant(string name)
+    {
+        name = name.Trim();
+        var variant = Variants.FirstOrDefault(v => v.Name == name);
+        if (variant is null) Variants.Add(variant = new() { Name = name });
+        variant.Items = [.. Items.Where(i => !i.IsSurrounding).Select(i => i.Copy())];
+        BeforeId ??= variant.Id;
+        return variant;
+    }
+
+    public void LoadVariant(Guid id)
+    {
+        if (Variants.FirstOrDefault(v => v.Id == id) is not { } variant) return;
+        Items = [.. Items.Where(i => i.IsSurrounding), .. variant.Items.Select(i => i.Copy())];
+    }
+
+    public void DeleteVariant(Guid id)
+    {
+        Variants.RemoveAll(v => v.Id == id);
+        if (BeforeId == id) BeforeId = null;
+    }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        if (Current is not { } items) return;
+        var variant = new Variant { Name = "Ist-Stand", Items = items };
+        Variants.Add(variant);
+        (BeforeId, Current) = (variant.Id, null);
+    }
 
     [JsonIgnore] public double SquareMetres => Polygon.Area(Boundary);
 
@@ -105,8 +151,11 @@ public sealed class Garden
     {
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) throw new DomainException("Der Garten braucht einen Namen.");
         if (Boundary.Count is < 3 or > MaxCorners) throw new DomainException("Das Grundstück braucht mindestens drei Ecken.");
-        if (Items.Count > MaxItems || Current?.Count > MaxItems) throw new DomainException("Zu viele Objekte in einem Garten.");
-        foreach (var item in Items.Concat(Current ?? []))
+        if (Variants.Count > MaxVariants) throw new DomainException($"Höchstens {MaxVariants} Varianten sind möglich.");
+        if (Variants.Any(v => string.IsNullOrWhiteSpace(v.Name) || v.Name.Length > 60))
+            throw new DomainException("Jede Variante braucht einen Namen mit höchstens 60 Zeichen.");
+        if (Items.Count > MaxItems || Variants.Any(v => v.Items.Count > MaxItems)) throw new DomainException("Zu viele Objekte in einem Garten.");
+        foreach (var item in Items.Concat(Variants.SelectMany(v => v.Items)))
             if (item.IsSpot ? item.Points.Count != 1 : item.Points.Count is < 3 or > MaxCorners)
                 throw new DomainException($"{item.Name} hat eine ungültige Form.");
         foreach (var item in Items)

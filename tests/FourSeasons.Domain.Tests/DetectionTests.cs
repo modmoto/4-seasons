@@ -27,16 +27,4 @@ public class DetectionTests
         Assert.Equal("paving", paving.Type);
         Assert.InRange(Polygon.Area(paving.Points), 40, 60);
     }
-
-    [Fact]
-    public void The_current_state_stays_when_the_plan_changes()
-    {
-        var garden = new Garden { Items = [new() { Kind = ItemKind.Plant, Points = [new(1, 1)] }] };
-
-        garden.SaveCurrentState();
-        garden.Items[0].Points[0] = new(5, 5);
-        garden.Items.Add(new() { Kind = ItemKind.Light, Points = [new(2, 2)] });
-
-        Assert.Equal(new Point(1, 1), Assert.Single(garden.Before).Points[0]);
-    }
 }
