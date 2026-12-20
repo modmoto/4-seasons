@@ -14,6 +14,7 @@ var mongo = builder.Configuration.GetSection("Mongo").Get<MongoOptions>() ?? new
 builder.Services
     .AddApplication()
     .AddSync()
+    .AddPlantSyncJob()
     .AddGeodata()
     .AddMauk()
     .AddMongo(mongo)

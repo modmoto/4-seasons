@@ -24,9 +24,12 @@ public static class DependencyInjection
         services.AddSingleton<JobStorage>(_ => MongoJobStorage.Create(options));
         services.AddSingleton<IBackgroundJobClient>(sp => new BackgroundJobClient(sp.GetRequiredService<JobStorage>()));
         services.AddSingleton<ISyncQueue, HangfireSyncQueue>();
-        services.AddScoped<PlantSyncJob>();
         return services;
     }
+
+    /// <summary>Only for the sync process: it needs the plant source, which the API does not have.</summary>
+    public static IServiceCollection AddPlantSyncJob(this IServiceCollection services) =>
+        services.AddScoped<PlantSyncJob>();
 
     public static Task EnsureMongoIndexesAsync(this IServiceProvider services) =>
         services.GetRequiredService<MongoContext>().EnsureIndexesAsync();
