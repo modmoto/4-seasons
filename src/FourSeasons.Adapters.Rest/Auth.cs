@@ -15,8 +15,8 @@ public sealed class AuthOptions
     /// <summary>The "aud" our access tokens carry.</summary>
     public string Audience { get; set; } = "four-seasons-api";
 
-    /// <summary>Signs every request in as this user. Only honoured on a development machine.</summary>
-    public string DevUser { get; set; } = "";
+    /// <summary>No sign-in: every visitor shares the same gardens and can change them. For the proof of concept.</summary>
+    public bool Open { get; set; }
 }
 
 public static class Auth
@@ -33,14 +33,12 @@ public static class Auth
     private const string NameClaim = "given_name"; // "name" holds the e-mail address at our provider
     private const string RoleClaim = "role";
 
-    public static bool UsesDevUser(AuthOptions options, bool development) => development && options.DevUser != "";
-
     public static IServiceCollection AddAppAuth(this IServiceCollection services, AuthOptions options, bool development)
     {
         services.AddSingleton(options);
-        var scheme = UsesDevUser(options, development) ? DevUserHandler.Scheme : JwtBearerDefaults.AuthenticationScheme;
+        var scheme = options.Open ? OpenAccessHandler.Scheme : JwtBearerDefaults.AuthenticationScheme;
         services.AddAuthentication(scheme)
-            .AddScheme<AuthenticationSchemeOptions, DevUserHandler>(DevUserHandler.Scheme, null)
+            .AddScheme<AuthenticationSchemeOptions, OpenAccessHandler>(OpenAccessHandler.Scheme, null)
             .AddJwtBearer(jwt =>
             {
                 jwt.Authority = options.Authority;

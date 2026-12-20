@@ -6,7 +6,7 @@ public sealed record CreateGardenDto(string? Address);
 
 public sealed record ErrorDto(string Message);
 
-/// <summary><paramref name="DevUser"/>: a local development server that signs everyone in.</summary>
-public sealed record AuthConfigDto(string Authority, string ClientId, IReadOnlyList<string> Scopes, bool DevUser = false);
+/// <summary><paramref name="Open"/>: the server needs no sign-in.</summary>
+public sealed record AuthConfigDto(string Authority, string ClientId, IReadOnlyList<string> Scopes, bool Open = false);
 
 public sealed record MeDto(string? Name, bool IsAdmin);

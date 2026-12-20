@@ -30,14 +30,6 @@ else
         }
         else
         {
-            <select value="@_add" @onchange="StartAddAsync" aria-label="Add">
-                <option value="">Add …</option>
-                <option value="Plant">Plant</option>
-                <option value="Bed">Bed</option>
-                <option value="Path">Path or terrace</option>
-                <option value="Light">Light</option>
-                <option value="Building">Shed or building</option>
-            </select>
             <button type="button" class="secondary" disabled="@(_undo.Count == 0)" @onclick="UndoAsync">Undo</button>
             <button type="button" class="@Active(_aerial)" @onclick="ToggleAerialAsync">Aerial</button>
             <button type="button" class="secondary" @onclick="FitAsync">Fit</button>
@@ -52,19 +44,70 @@ else
         <strong>@MonthName(_month)</strong>
     </div>
 
-    @if (_add == "Plant")
+    @if (!_walk)
     {
-        <p class="hint">Tap the plan to set: @SpeciesPicker(_species, id => _species = id)
-            <button type="button" class="secondary" @onclick="StopAddAsync">Done</button></p>
+        <div class="categories" role="group" aria-label="Add">
+            <span>Add:</span>
+            @foreach (var category in new[] { "Ground", "Plants", "Objects" })
+            {
+                <button type="button" class="@Active(_category == category)" @onclick="@(() => ChooseCategoryAsync(category))">@category</button>
+            }
+        </div>
     }
-    else if (_add == "Light")
+
+    <div class="drawer" hidden="@(_walk || _category == "")">
+        @if (!_walk && _category == "Ground")
+        {
+            <div class="palette">
+                @foreach (var surface in Surface.All)
+                {
+                    <button type="button" class="@Picked(ItemKind.Surface, surface.Id)" @onclick="@(() => PickAsync(ItemKind.Surface, surface.Id))">
+                        <span class="dot" style="background:@surface.Color"></span>@surface.Name
+                    </button>
+                }
+            </div>
+        }
+        else if (!_walk && _category == "Plants")
+        {
+            <div class="palette-head">
+                <label><input type="checkbox" checked="@_asBed" @onchange="@(e => SetAsBedAsync((bool)e.Value!))" /> Fill an area (bed)</label>
+            </div>
+            @foreach (var group in Species.All.GroupBy(s => s.Shape))
+            {
+                <div class="palette">
+                    <strong>@ShapeName(group.Key)</strong>
+                    @foreach (var species in group)
+                    {
+                        var kind = _asBed ? ItemKind.Bed : ItemKind.Plant;
+                        <button type="button" class="@Picked(kind, species.Id)" title="@species.Latin" @onclick="@(() => PickAsync(kind, species.Id))">
+                            <span class="dot" style="background:@(species.BloomMonths.Length > 0 ? species.BloomColor : species.LeafColor)"></span>@species.Name
+                        </button>
+                    }
+                </div>
+            }
+        }
+        else if (!_walk && _category == "Objects")
+        {
+            <div class="palette">
+                @foreach (var furnishing in Furnishing.All)
+                {
+                    <button type="button" class="@Picked(ItemKind.Object, furnishing.Id)" @onclick="@(() => PickAsync(ItemKind.Object, furnishing.Id))">
+                        <span class="dot" style="background:@furnishing.Color"></span>@furnishing.Name
+                    </button>
+                }
+                <button type="button" class="@Picked(ItemKind.Light, null)" @onclick="@(() => PickAsync(ItemKind.Light, null))">
+                    <span class="dot" style="background:#ffd27a"></span>Light
+                </button>
+            </div>
+        }
+    </div>
+
+    @if (_add is { } adding && !_walk)
     {
-        <p class="hint">Tap the plan to set lights. <button type="button" class="secondary" @onclick="StopAddAsync">Done</button></p>
-    }
-    else if (_add != "")
-    {
-        <p class="hint">Tap the corners. Tap the first corner again (or double-click) to close.
-            <button type="button" class="secondary" @onclick="StopAddAsync">Cancel</button></p>
+        <p class="hint">
+            @(IsArea(adding) ? "Tap the corners. Tap the first corner again to close." : "Tap the plan to place it.")
+            <button type="button" class="secondary" @onclick="StopAddAsync">Done</button>
+        </p>
     }
 
     @if (_message is not null)
@@ -83,8 +126,29 @@ else
     @if (Selected is { } item && !_walk)
     {
         <div class="panel">
-            <h2>@KindName(item.Kind)</h2>
+            <h2>@(item.Kind == ItemKind.Surface ? "Ground" : item.Kind.ToString())</h2>
             <label>Name <input value="@item.Name" maxlength="100" @onchange="@(e => EditAsync(() => item.Name = (string)e.Value!))" /></label>
+            @if (item.Kind == ItemKind.Surface)
+            {
+                <label>Material
+                    <select value="@item.Type" @onchange="@(e => EditAsync(() => SetType(item, (string)e.Value!)))">
+                        @foreach (var surface in Surface.All)
+                        {
+                            <option value="@surface.Id">@surface.Name</option>
+                        }
+                    </select>
+                </label>
+            }
+            @if (item.Kind == ItemKind.Object)
+            {
+                <label>Width (m) @Number(item.Size, 0.1, 15, v => item.Size = v)</label>
+                <label>Depth (m) @Number(item.Depth, 0.1, 15, v => item.Depth = v)</label>
+                <label>Rotation <input type="range" min="0" max="355" step="5" value="@item.Rotation"
+                    @onchange="@(e => EditAsync(() => item.Rotation = double.Parse((string)e.Value!, CultureInfo.InvariantCulture)))" />
+                    @item.Rotation°</label>
+                <label>Colour <input type="color" value="@(item.Color ?? Furnishing.Find(item.Type)?.Color)"
+                    @onchange="@(e => EditAsync(() => item.Color = (string)e.Value!))" /></label>
+            }
             @if (item.Kind is ItemKind.Plant or ItemKind.Bed)
             {
                 <label>Species @SpeciesPicker(item.SpeciesId, id => _ = EditAsync(() => SetSpecies(item, id)))</label>
@@ -93,7 +157,7 @@ else
             {
                 <label>Diameter (m) @Number(item.Size, 0.1, 15, v => item.Size = v)</label>
             }
-            @if (item.Kind is not (ItemKind.Bed or ItemKind.Path))
+            @if (item.Kind is not (ItemKind.Bed or ItemKind.Surface))
             {
                 <label>Height (m) @Number(item.Height, 0.1, 25, v => item.Height = v)</label>
             }
@@ -165,8 +229,9 @@ else
     private CancellationTokenSource? _saving;
     private bool _unsaved;
     private Guid? _selected;
-    private string _add = "";
-    private string _species = "tulip";
+    private (ItemKind Kind, string? Type)? _add;
+    private string _category = "";
+    private bool _asBed;
     private int _month = DateTime.Now.Month;
     private bool _walk, _night, _aerial = true, _drawn;
     private string? _status, _message;
@@ -204,8 +269,8 @@ else
 
     private async Task DrawAsync()
     {
-        var scene = Scene.Of(_garden!, _month, _night, _aerial, _selected, _add is "Bed" or "Path" or "Building",
-            _add is "Plant" or "Light");
+        var scene = Scene.Of(_garden!, _month, _night, _aerial, _selected, _add is { } a && IsArea(a),
+            _add is { } p && !IsArea(p));
         var view = _walk ? _walkView : _plan;
         if (view is not null) await CallJsAsync(async () => await view.InvokeVoidAsync("render", scene));
     }
@@ -219,7 +284,7 @@ else
     private async Task SetWalkAsync(bool walk)
     {
         _walk = walk;
-        _add = "";
+        _add = null;
         if (walk && _walkView is null)
         {
             StateHasChanged();
@@ -243,14 +308,24 @@ else
         if (_plan is not null) await CallJsAsync(async () => await _plan.InvokeVoidAsync("fit"));
     }
 
-    private Task StartAddAsync(ChangeEventArgs e)
+    private static bool IsArea((ItemKind Kind, string? Type) add) => add.Kind is ItemKind.Surface or ItemKind.Bed;
+
+    private Task ChooseCategoryAsync(string category)
     {
-        _add = (string)e.Value!;
+        _category = _category == category ? "" : category;
+        return StopAddAsync();
+    }
+
+    private Task PickAsync(ItemKind kind, string? type)
+    {
+        _add = (kind, type);
         _selected = null;
         return DrawAsync();
     }
 
-    private Task StopAddAsync() { _add = ""; return DrawAsync(); }
+    private Task SetAsBedAsync(bool asBed) { _asBed = asBed; return StopAddAsync(); }
+
+    private Task StopAddAsync() { _add = null; return DrawAsync(); }
 
     [JSInvokable]
     public async Task Select(Guid? id)
@@ -273,14 +348,15 @@ else
         StateHasChanged();
     }
 
-    /// <summary>A tap while adding a plant or light.</summary>
+    /// <summary>A tap while adding something that sits on one spot.</summary>
     [JSInvokable]
     public async Task Place(Point point)
     {
-        if (_add is not ("Plant" or "Light")) return;
-        var item = new Item { Points = [point] };
-        if (_add == "Plant") { item.Kind = ItemKind.Plant; SetSpecies(item, _species); }
-        else (item.Kind, item.Name, item.Height, item.Color) = (ItemKind.Light, "Light", 0.8, "#ffd27a");
+        if (_add is not { } add || IsArea(add)) return;
+        var item = new Item { Kind = add.Kind, Points = [point] };
+        if (add.Kind == ItemKind.Light) (item.Name, item.Height, item.Color) = ("Light", 0.8, "#ffd27a");
+        else if (add.Kind == ItemKind.Plant) SetSpecies(item, add.Type!);
+        else SetType(item, add.Type!);
         await EditAsync(() => _garden!.Items.Add(item));
         StateHasChanged();
     }
@@ -289,14 +365,11 @@ else
     [JSInvokable]
     public async Task Drawn(Point[] points)
     {
-        if (points.Length < 3 || !Enum.TryParse<ItemKind>(_add, out var kind)) return;
-        var item = new Item
-        {
-            Kind = kind, Points = [.. points], Name = KindName(kind),
-            Height = kind == ItemKind.Building ? 2.4 : 0,
-        };
-        if (kind == ItemKind.Bed) SetSpecies(item, "lavender");
-        _add = "";
+        if (points.Length < 3 || _add is not { } add || !IsArea(add)) return;
+        var item = new Item { Kind = add.Kind, Points = [.. points], Height = 0 };
+        if (add.Kind == ItemKind.Bed) SetSpecies(item, add.Type!);
+        else SetType(item, add.Type!);
+        _add = null;
         _selected = item.Id;
         await EditAsync(() => _garden!.Items.Add(item));
         StateHasChanged();
@@ -317,6 +390,14 @@ else
         item.BloomMonths = null;
         item.Color = null;
         if (item.Kind == ItemKind.Plant) (item.Size, item.Height) = (species.Size, species.Height);
+    }
+
+    private static void SetType(Item item, string type)
+    {
+        item.Type = type;
+        item.Color = null;
+        if (item.Kind == ItemKind.Surface) item.Name = Surface.Find(type).Name;
+        else if (Furnishing.Find(type) is { } f) (item.Name, item.Size, item.Depth, item.Height) = (f.Name, f.Width, f.Depth, f.Height);
     }
 
     private static void ToggleBloom(Item item, Species species, int month)
@@ -383,11 +464,18 @@ else
     private static string Active(bool on) => on ? "" : "secondary";
     private static string MonthName(int month) => CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month);
 
-    private static string KindName(ItemKind kind) => kind switch
+    private string Picked(ItemKind kind, string? type) => Active(_add == (kind, type));
+
+    private static string ShapeName(PlantShape shape) => shape switch
     {
-        ItemKind.Path => "Path or terrace",
-        ItemKind.Building => "Building",
-        _ => kind.ToString(),
+        PlantShape.Tree => "Trees",
+        PlantShape.Conifer => "Conifers",
+        PlantShape.Shrub => "Shrubs",
+        PlantShape.Perennial => "Flowers and herbs",
+        PlantShape.Bulb => "Bulbs",
+        PlantShape.Grass => "Grasses",
+        PlantShape.Climber => "Climbers",
+        _ => "Ground covers",
     };
 
     private RenderFragment SpeciesPicker(string? value, Action<string> choose) =>

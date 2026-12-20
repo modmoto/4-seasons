@@ -8,14 +8,17 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 |---|---|
 | Garden | ein Grundstück mit allen Objekten |
 | Boundary / Plot | die Grundstücksgrenze |
-| Item | ein Objekt: House, Building, Garage, Path, Bed, Plant, Light, NeighbourBuilding, Street |
+| Item | ein Objekt: House, Building, Garage, Surface, Bed, Plant, Light, Object, NeighbourBuilding, Street |
 | Species | Pflanzenart mit Blütemonaten |
 
 ## Funktionen
 
 - Gib eine Adresse ein. Die App legt Grundstück, Gebäude, Nachbarn und Straßen an.
 - Ziehe Ecken. Doppelklick auf eine Kante erzeugt eine Ecke. Rechtsklick (oder langes Drücken) entfernt sie.
-- Setze Plants und Lights. Zeichne Beds, Paths und Buildings.
+- Es gibt drei Arten zu platzieren:
+  - **Ground**: Bodenbelag als Fläche (Lawn, Gravel, Paving, Deck, Water …).
+  - **Plants**: einzeln setzen oder als Bed eine Fläche füllen (Trees, Shrubs, Flowers, Ground covers …).
+  - **Objects**: Chair, Table, Garden house, Fountain, Light …
 - Schalte durch die Monate. Die Jahresleiste zeigt Lücken ohne Blüte.
 - Laufe in 3D durch den Garten, bei Tag und Nacht.
 
@@ -37,12 +40,13 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - 2D: SVG (`wwwroot/js/garden-plan.js`). 3D: Three.js (`wwwroot/js/garden-3d.js`, Bibliothek in `wwwroot/lib/three`).
 - .NET hält das Modell. JavaScript zeichnet und meldet Änderungen.
 - Koordinaten: Meter ab einem Ursprung pro Garden, x = Ost, y = Nord.
-- Gärten gehören einem User. Gartendaten liegen nur in der Datenbank, nie im Repo.
+- Mit Login gehören Gärten einem User. Gartendaten liegen nur in der Datenbank, nie im Repo.
 - Sync-Prozess: aktualisiert monatlich Nachbargebäude und Straßen.
-- Lokal ohne Login: `Auth__DevUser=dev` (wirkt nur in Development).
+- POC: Login ist aus (`AUTH_OPEN=true`). Alle Besucher teilen sich die Gärten.
 
 ## Offene Punkte
 
+- Vor echtem Betrieb: `AUTH_OPEN` auf `false` setzen.
 - Gelände (DGM1) und echte Gebäudehöhen (LoD2) fehlen. 3D ist flach, Höhen sind Schätzwerte.
 - Eigene Species anlegen.
 - Fotos pro Pflanze.

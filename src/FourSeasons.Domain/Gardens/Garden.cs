@@ -4,9 +4,9 @@ using FourSeasons.Domain.Common;
 namespace FourSeasons.Domain.Gardens;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ItemKind>))]
-public enum ItemKind { House, Building, Garage, Path, Bed, Plant, Light, NeighbourBuilding, Street }
+public enum ItemKind { House, Building, Garage, Surface, Bed, Plant, Light, Object, NeighbourBuilding, Street }
 
-/// <summary>Everything on or around the plot: an area (three or more points) or a single spot (plant, light).</summary>
+/// <summary>Everything on or around the plot: an area (three or more points) or a single spot (plant, object, light).</summary>
 public sealed class Item
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -14,11 +14,19 @@ public sealed class Item
     public string Name { get; set; } = "";
     public List<Point> Points { get; set; } = [];
 
+    /// <summary>Which ground surface or object this is, see <see cref="Catalog.Surface"/> and <see cref="Catalog.Furnishing"/>.</summary>
+    public string? Type { get; set; }
+
     /// <summary>Species of a plant or of the plants filling a bed.</summary>
     public string? SpeciesId { get; set; }
 
-    /// <summary>Diameter of a plant.</summary>
+    /// <summary>Diameter of a plant, width of an object.</summary>
     public double Size { get; set; } = 1;
+
+    public double Depth { get; set; } = 1;
+
+    /// <summary>Degrees, counter-clockwise seen from above.</summary>
+    public double Rotation { get; set; }
 
     public double Height { get; set; } = 1;
 
@@ -26,7 +34,7 @@ public sealed class Item
     public List<int>? BloomMonths { get; set; }
     public string? Color { get; set; }
 
-    [JsonIgnore] public bool IsSpot => Kind is ItemKind.Plant or ItemKind.Light;
+    [JsonIgnore] public bool IsSpot => Kind is ItemKind.Plant or ItemKind.Light or ItemKind.Object;
 
     /// <summary>Loaded from the cadastre around the plot; not edited by hand.</summary>
     [JsonIgnore] public bool IsSurrounding => Kind is ItemKind.NeighbourBuilding or ItemKind.Street;

@@ -92,7 +92,6 @@ button.danger { background: #b3261e; }
 .item .area { stroke: #5b6070; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .Street .area { fill: #b9bcc3; stroke: none; }
 .NeighbourBuilding .area { fill: #d9d4cd; }
-.Path .area { fill: #c9c2b4; }
 .Bed .area { fill: #8a6a4a; }
 .Garage .area { fill: #9aa3ad; }
 .Building .area { fill: #b98f66; }
@@ -108,3 +107,16 @@ button.danger { background: #b3261e; }
 .draft { fill: none; stroke: #2b5fd9; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .handle { fill: #fff; stroke: #2b5fd9; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
 .length { text-anchor: middle; dominant-baseline: middle; fill: #7f1d1d; paint-order: stroke; stroke: #fff; pointer-events: none; }
+
+.categories { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.palette { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-bottom: .5rem; }
+.palette strong { width: 100%; font-size: .85rem; color: var(--muted); }
+.palette button { font-weight: 400; font-size: .9rem; padding: 0 .7rem; min-height: 2.4rem; }
+.palette-head { margin-bottom: .5rem; }
+.palette-head input { flex: none; min-height: 0; }
+.Surface .area { fill-opacity: .95; }
+.over-aerial.Surface .area { fill-opacity: .8; }
+.body { stroke: #2b2f38; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.item.selected .body { stroke: #2b5fd9; stroke-width: 3; }
+.drawer { max-height: 26vh; overflow-y: auto; overscroll-behavior: contain; margin-bottom: .5rem; }
+.drawer[hidden] { display: none; }

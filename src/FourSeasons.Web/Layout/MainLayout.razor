@@ -1,8 +1,12 @@
 @inherits LayoutComponentBase
+@inject ServerMode Mode
 
 <header class="topbar">
     <a href="" class="brand">FourSeasons</a>
-    <AccountButton />
+    @if (!Mode.Open)
+    {
+        <AccountButton />
+    }
 </header>
 <main class="content">
     @Body

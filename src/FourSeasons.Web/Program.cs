@@ -32,5 +32,5 @@ builder.Services.AddOidcAuthentication(options =>
 
 var host = builder.Build();
 auth = await AuthConfig.LoadAsync(builder.HostEnvironment.BaseAddress, host.Services.GetRequiredService<Preferences>());
-host.Services.GetRequiredService<ServerMode>().DevUser = auth.DevUser;
+host.Services.GetRequiredService<ServerMode>().Open = auth.Open;
 await host.RunAsync();

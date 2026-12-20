@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace FourSeasons.Domain.Plants;
 
 [JsonConverter(typeof(JsonStringEnumConverter<PlantShape>))]
-public enum PlantShape { Tree, Conifer, Shrub, Perennial, Bulb, Grass, Climber }
+public enum PlantShape { Tree, Conifer, Shrub, Perennial, Bulb, Grass, Climber, GroundCover }
 
 public sealed record Species(string Id, string Name, string Latin, PlantShape Shape, double Size, double Height,
     int[] BloomMonths, string BloomColor, string LeafColor = "#5f8f3e", bool Evergreen = false)
@@ -46,6 +46,21 @@ public sealed record Species(string Id, string Name, string Latin, PlantShape Sh
         new("sunflower", "Sunflower", "Helianthus annuus", PlantShape.Perennial, 0.6, 1.8, [7, 8, 9], "#ffc21a"),
         new("aster", "Aster", "Symphyotrichum", PlantShape.Perennial, 0.6, 0.8, [9, 10], "#8f7be0"),
         new("hellebore", "Christmas rose", "Helleborus niger", PlantShape.Perennial, 0.5, 0.3, [12, 1, 2], "#f4f6ea", "#3d6b3c", true),
+        new("pear", "Pear tree", "Pyrus communis", PlantShape.Tree, 3.5, 5, [4], "#ffffff"),
+        new("walnut", "Walnut", "Juglans regia", PlantShape.Tree, 7, 9, [], "#c9b458"),
+        new("periwinkle", "Periwinkle", "Vinca minor", PlantShape.GroundCover, 0.6, 0.15, [4, 5], "#6f7fe0", "#2f5d3a", true),
+        new("ivy", "Ivy", "Hedera helix", PlantShape.GroundCover, 0.8, 0.15, [], "#c9d98a", "#2e5530", true),
+        new("phlox", "Creeping phlox", "Phlox subulata", PlantShape.GroundCover, 0.5, 0.12, [4, 5], "#e264b0", "#5f8a4a", true),
+        new("bugle", "Carpet bugle", "Ajuga reptans", PlantShape.GroundCover, 0.4, 0.15, [5, 6], "#4f57b8", "#5a4a58", true),
+        new("sedum", "Stonecrop", "Sedum", PlantShape.GroundCover, 0.4, 0.1, [6, 7, 8], "#f2d43a", "#8aa862", true),
+        new("strawberry", "Strawberry", "Fragaria", PlantShape.GroundCover, 0.4, 0.2, [5, 6], "#ffffff"),
+        new("primrose", "Primrose", "Primula", PlantShape.Perennial, 0.25, 0.15, [3, 4], "#ffe66b"),
+        new("pansy", "Pansy", "Viola", PlantShape.Perennial, 0.25, 0.2, [3, 4, 5, 9, 10], "#7440b0"),
+        new("forget-me-not", "Forget-me-not", "Myosotis", PlantShape.Perennial, 0.3, 0.25, [4, 5, 6], "#6fb3ff"),
+        new("cranesbill", "Cranesbill", "Geranium", PlantShape.Perennial, 0.6, 0.4, [5, 6, 7, 8], "#9a6fd6"),
+        new("daisy", "Daisy", "Leucanthemum", PlantShape.Perennial, 0.5, 0.6, [6, 7], "#ffffff"),
+        new("marigold", "Marigold", "Calendula", PlantShape.Perennial, 0.3, 0.3, [6, 7, 8, 9, 10], "#ff9d1a"),
+        new("dahlia", "Dahlia", "Dahlia", PlantShape.Perennial, 0.6, 1, [7, 8, 9, 10], "#e2503a"),
         new("grass", "Ornamental grass", "Miscanthus", PlantShape.Grass, 0.8, 1.4, [8, 9, 10], "#d9c9a0", "#8fae55"),
     ];
 
@@ -69,7 +84,7 @@ public sealed record Species(string Id, string Name, string Latin, PlantShape Sh
         return month switch
         {
             12 or 1 or 2 => new(null, color),
-            3 => new(Shape is PlantShape.Perennial or PlantShape.Grass ? Spring : null, color),
+            3 => new(Shape is PlantShape.Perennial or PlantShape.Grass or PlantShape.GroundCover ? Spring : null, color),
             4 => new(Spring, color),
             10 => new("#c98a2e", color),
             11 => new(Shape is PlantShape.Grass ? "#c4a969" : null, color),

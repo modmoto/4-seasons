@@ -16,12 +16,10 @@ public static class AuthConfig
 
     public static async Task<AuthConfigDto> LoadAsync(string baseAddress, Preferences store)
     {
-        if (Read(await store.GetStringAsync(StorageKey)) is { } cached)
-        {
-            _ = FetchAsync(baseAddress, store); // a changed setting applies from the next start
-            return cached;
-        }
-        return await FetchAsync(baseAddress, store) ?? None; // signing in fails, everything else works
+        // the server first, so a changed setting applies at once; the device's copy when there is no network
+        return await FetchAsync(baseAddress, store)
+            ?? Read(await store.GetStringAsync(StorageKey))
+            ?? None; // signing in fails, everything else works
     }
 
     private static async Task<AuthConfigDto?> FetchAsync(string baseAddress, Preferences store)

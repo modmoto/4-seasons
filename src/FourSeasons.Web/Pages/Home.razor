@@ -58,7 +58,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        _signedIn = Mode.DevUser || await Session.UserAsync() is not null;
+        _signedIn = Mode.Open || await Session.UserAsync() is not null;
         if (_signedIn) await RunAsync(LoadAsync);
         _loaded = true;
     }

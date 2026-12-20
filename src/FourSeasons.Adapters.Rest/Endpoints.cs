@@ -12,9 +12,9 @@ internal static class Endpoints
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/auth-config", (AuthOptions auth, IHostEnvironment host) => new AuthConfigDto(auth.Authority,
+        api.MapGet("/auth-config", (AuthOptions auth) => new AuthConfigDto(auth.Authority,
             auth.ClientId, ["openid", "profile", "email", "roles", auth.Audience, "offline_access"], // a refresh token
-            Auth.UsesDevUser(auth, host.IsDevelopment())));
+            auth.Open));
 
         MapGardens(api.MapGroup("/gardens").RequireAuthorization());
 

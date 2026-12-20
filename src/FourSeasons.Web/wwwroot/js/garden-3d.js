@@ -101,6 +101,13 @@ function plant(parent, item, x, north, size, height) {
     };
 
     switch (item.shape) {
+        case 'GroundCover':
+            for (let i = 0; i < 14; i++) {
+                const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r, s = r * (0.3 + rnd() * 0.2);
+                mesh(parent, shared.dot, leaf ?? wood, v(base.x + Math.cos(a) * d, height * 0.2, base.z + Math.sin(a) * d), v(s, height * 0.6, s));
+            }
+            bloom(up(height * 0.5), r * 0.9, height / r, 24, 0.035);
+            break;
         case 'Tree': {
             const crown = up(height - r);
             mesh(parent, shared.cylinder, wood, base, v(size * 0.05, Math.max(height - r, 0.5), size * 0.05));
@@ -163,12 +170,126 @@ function bed(parent, item) {
         }
 }
 
+// small speckles so that gravel, paving and lawn can be told apart
+function ground(type, color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const g = canvas.getContext('2d'), rnd = random(seedOf(type ?? 'lawn'));
+    g.fillStyle = color;
+    g.fillRect(0, 0, 128, 128);
+    const shade = () => `rgba(${rnd() > 0.5 ? '255,255,255' : '0,0,0'},${0.08 + rnd() * 0.18})`;
+    if (type === 'paving' || type === 'slabs' || type === 'deck') {
+        const w = type === 'slabs' ? 64 : type === 'deck' ? 128 : 32, h = type === 'slabs' ? 64 : 16;
+        for (let y = 0; y < 128; y += h)
+            for (let x = (y / h % 2) * -w / 2; x < 128; x += w) {
+                g.fillStyle = shade();
+                g.fillRect(x + 1, y + 1, w - 2, h - 2);
+            }
+    } else {
+        const size = type === 'cobble' ? 12 : type === 'gravel' || type === 'mulch' ? 5 : type === 'water' ? 9 : 2;
+        for (let i = 0; i < 9000 / size; i++) {
+            g.fillStyle = shade();
+            g.beginPath();
+            g.arc(rnd() * 128, rnd() * 128, size * (0.3 + rnd() * 0.5), 0, 7);
+            g.fill();
+        }
+        if (type === 'meadow')
+            for (let i = 0; i < 60; i++) {
+                g.fillStyle = ['#fff', '#f7d23e', '#c468c9'][i % 3];
+                g.fillRect(rnd() * 126, rnd() * 126, 2, 2);
+            }
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(0.6, 0.6); // shape geometry maps one unit to one metre
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return material('#ffffff', { map: texture });
+}
+
+function furnishing(world, item, night) {
+    const group = new THREE.Group(), [p] = item.points;
+    group.position.copy(at(p.x, p.y));
+    group.rotation.y = item.rotation * Math.PI / 180;
+    world.add(group);
+    const w = item.size, d = item.depth, h = item.height || 1;
+    const main = material(item.color), dark = material('#3c3f44'), wood = material('#6b4f36');
+    // boxes and cylinders stand on their lower face; z points towards the front
+    const box = (mat, x, y, z, bw, bh, bd) => mesh(group, new THREE.BoxGeometry(bw, bh, bd).translate(0, bh / 2, 0), mat, v(x, y, z));
+    const tube = (mat, x, y, z, radius, height) => mesh(group, shared.cylinder, mat, v(x, y, z), v(radius, height, radius));
+    const drum = (mat, radius, height, y = 0) => mesh(group, new THREE.CylinderGeometry(radius, radius, height, 24).translate(0, height / 2, 0), mat, v(0, y, 0));
+    const legs = (height, mat) => {
+        for (const x of [-1, 1]) for (const z of [-1, 1]) box(mat, x * (w / 2 - 0.05), 0, z * (d / 2 - 0.05), 0.07, height, 0.07);
+    };
+    switch (item.type) {
+        case 'chair': case 'bench':
+            legs(h * 0.5, dark);
+            box(main, 0, h * 0.5, 0, w, 0.06, d);
+            box(main, 0, h * 0.56, -d / 2 + 0.04, w, h * 0.44, 0.06);
+            break;
+        case 'table':
+            legs(h - 0.05, dark);
+            box(main, 0, h - 0.05, 0, w, 0.05, d);
+            break;
+        case 'lounger':
+            legs(h * 0.5, wood);
+            box(main, 0, h * 0.5, d * 0.1, w, 0.12, d * 0.8);
+            box(main, 0, h * 0.5, -d * 0.36, w, 0.12, d * 0.3).rotation.x = 0.7;
+            break;
+        case 'parasol':
+            tube(dark, 0, 0, 0, 0.04, h);
+            mesh(group, shared.cone, main, v(0, h - 0.45, 0), v(w / 2, 0.45, d / 2));
+            break;
+        case 'barbecue':
+            legs(h * 0.7, dark);
+            box(main, 0, h * 0.7, 0, w, h * 0.3, d);
+            break;
+        case 'garden-house': case 'greenhouse': {
+            const glass = item.type === 'greenhouse';
+            const wall = glass ? material(item.color, { transparent: true, opacity: 0.4 }) : main;
+            box(wall, 0, 0, 0, w, h * 0.75, d);
+            const slope = Math.hypot(d / 2, h * 0.25), angle = Math.atan2(h * 0.25, d / 2);
+            for (const side of [-1, 1]) {
+                const roofHalf = mesh(group, new THREE.BoxGeometry(w + 0.2, 0.06, slope + 0.1), glass ? wall : material('#5e4a38'), v(0, h * 0.875, side * d / 4));
+                roofHalf.rotation.x = side * angle;
+            }
+            if (!glass) box(wood, 0, 0, d / 2 + 0.01, 0.8, h * 0.65, 0.04);
+            break;
+        }
+        case 'fountain':
+            drum(main, w / 2, 0.35);
+            drum(material('#4f9fd0'), w / 2 - 0.1, 0.02, 0.35);
+            tube(main, 0, 0.35, 0, 0.08, h - 0.45);
+            drum(main, w / 5, 0.08, h - 0.15);
+            flowers(group, '#cfeaff', 40, random(7), v(0, h - 0.1, 0), w / 5, 1.2, 0.025);
+            break;
+        case 'raised-bed': case 'sandbox':
+            box(main, 0, 0, 0, w, h, d);
+            box(material(item.type === 'sandbox' ? '#eedfae' : '#5e432f'), 0, h, 0, w - 0.14, 0.02, d - 0.14);
+            break;
+        case 'compost': box(main, 0, 0, 0, w, h, d); break;
+        case 'rain-barrel': drum(main, w / 2, h); drum(dark, w / 2 - 0.05, 0.03, h); break;
+        case 'trampoline':
+            for (let i = 0; i < 6; i++) tube(dark, Math.cos(i) * w * 0.45, 0, Math.sin(i) * d * 0.45, 0.04, h);
+            drum(main, w / 2, 0.12, h - 0.12);
+            break;
+        case 'pool': drum(main, w / 2, h); drum(material('#8fd0f5'), w / 2 - 0.1, 0.02, h); break;
+        case 'swing':
+            for (const x of [-1, 1]) for (const z of [-1, 1])
+                box(wood, x * w / 2, 0, z * d / 2, 0.09, Math.hypot(h, d / 2), 0.09).rotation.x = -z * Math.atan2(d / 2, h);
+            box(wood, 0, h - 0.05, 0, w + 0.1, 0.1, 0.1);
+            for (const x of [-0.25, 0.25]) box(dark, x, 0.5, 0, 0.02, h - 0.55, 0.02);
+            box(main, 0, 0.45, 0, 0.55, 0.05, 0.22);
+            break;
+        default: box(main, 0, 0, 0, w, h, d);
+    }
+}
+
 function build(scene) {
     const world = new THREE.Group();
     const night = scene.night;
     const winter = scene.month <= 2 || scene.month === 12;
-    const ground = mesh(world, new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), material('#8a9470'), v(0, -0.03, 0));
-    ground.name = 'ground';
+    const earth = mesh(world, new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), material('#8a9470'), v(0, -0.03, 0));
+    earth.name = 'ground';
     area(world, scene.boundary, 0, material(winter ? '#8f9c6a' : scene.month >= 10 ? '#8c9c58' : '#79a851'), 0);
 
     scene.boundary.forEach((a, i) => {
@@ -182,10 +303,12 @@ function build(scene) {
     });
 
     const houses = { House: ['#e8ddc8', '#8a4b3b'], NeighbourBuilding: ['#d8d3ca', '#6f6a66'], Garage: ['#b9bec4', '#777d84'], Building: ['#a9825c', '#5e4a38'] };
-    let lamps = 0;
+    let lamps = 0, layer = 0;
     for (const item of scene.items) {
         if (item.kind === 'Street') area(world, item.points, 0, material('#5d6066'), 0.01);
-        else if (item.kind === 'Path') area(world, item.points, 0, material('#b7ab98'), 0.02);
+        // later surfaces lie on top of earlier ones
+        else if (item.kind === 'Surface') area(world, item.points, 0, ground(item.type, item.color), 0.015 + Math.min(layer++, 40) * 0.001);
+        else if (item.kind === 'Object') furnishing(world, item, night);
         else if (item.kind === 'Bed') bed(world, item);
         else if (item.kind === 'Plant') plant(world, item, item.points[0].x, item.points[0].y, item.size, item.height);
         else if (item.kind === 'Light') {
@@ -296,6 +419,7 @@ export function create(host) {
         group.traverse(o => {
             if (!o.isMesh) return;
             if (!Object.values(shared).includes(o.geometry)) o.geometry.dispose();
+            o.material.map?.dispose();
             o.material.dispose();
             if (o.isInstancedMesh) o.dispose();
         });

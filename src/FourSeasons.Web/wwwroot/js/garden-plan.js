@@ -6,9 +6,9 @@ const svg = (name, attributes, parent) => {
 };
 
 // back to front
-const order = ['Street', 'NeighbourBuilding', 'Path', 'Bed', 'Garage', 'Building', 'House', 'Plant', 'Light'];
+const order = ['Street', 'NeighbourBuilding', 'Surface', 'Bed', 'Garage', 'Building', 'House', 'Object', 'Plant', 'Light'];
 const locked = kind => kind === 'Street' || kind === 'NeighbourBuilding';
-const spot = kind => kind === 'Plant' || kind === 'Light';
+const spot = kind => kind === 'Plant' || kind === 'Light' || kind === 'Object';
 const pointList = points => points.map(p => `${p.x},${-p.y}`).join(' ');
 
 const toSegment = (p, a, b) => {
@@ -59,12 +59,14 @@ export function create(host, dotnet) {
             const group = svg('g', { 'data-id': item.id, class: `item ${item.kind}${faded}${item.id === scene.selected ? ' selected' : ''}` }, layer);
             svg('title', {}, group).textContent = item.name;
             if (item.kind === 'Plant') drawPlant(item, group);
+            else if (item.kind === 'Object') drawObject(item, group);
             else if (item.kind === 'Light') {
                 const [p] = item.points;
                 svg('circle', { cx: p.x, cy: -p.y, r: 0.9, fill: item.bloom, opacity: 0.35 }, group);
                 svg('circle', { cx: p.x, cy: -p.y, r: 0.25, fill: item.bloom, class: 'lamp' }, group);
             } else {
-                svg('polygon', { points: pointList(item.points), class: 'area' }, group);
+                const shape = svg('polygon', { points: pointList(item.points), class: 'area' }, group);
+                if (item.kind === 'Surface') shape.style.fill = item.color;
                 if (item.kind === 'Bed') drawBed(item, group);
             }
         }
@@ -75,6 +77,26 @@ export function create(host, dotnet) {
             const r = 7 * metresPerPixel();
             svg('polygon', { points: pointList(shape.points), class: 'outline' }, layer);
             shape.points.forEach((p, i) => svg('circle', { cx: p.x, cy: -p.y, r, class: 'handle', 'data-corner': i }, layer));
+        }
+    }
+
+    // seen from above; the front of chairs and benches is towards the south
+    function drawObject(item, group) {
+        const [p] = item.points, w = item.size, d = item.depth;
+        const body = svg('g', { transform: `translate(${p.x} ${-p.y}) rotate(${-item.rotation})` }, group);
+        const part = (name, attributes, fill) => svg(name, { class: 'body', fill, ...attributes }, body);
+        const rect = (x, y, width, height, fill) => part('rect', { x, y, width, height, rx: Math.min(width, height) * 0.08 }, fill);
+        if (item.round) part('ellipse', { rx: w / 2, ry: d / 2 }, item.color);
+        else rect(-w / 2, -d / 2, w, d, item.color);
+        switch (item.type) {
+            case 'chair': case 'bench': rect(-w / 2, -d / 2, w, d * 0.2, '#4d321c'); break;
+            case 'lounger': rect(-w / 2, -d / 2, w, d * 0.25, '#b9b09c'); break;
+            case 'parasol': part('path', { d: `M${-w / 2} 0H${w / 2}M0 ${-d / 2}V${d / 2}` }, 'none'); break;
+            case 'fountain': part('circle', { r: w * 0.35 }, '#6fb3dd'); part('circle', { r: w * 0.08 }, '#d8d5cd'); break;
+            case 'garden-house': case 'greenhouse': part('path', { d: `M${-w / 2} 0H${w / 2}` }, 'none'); break;
+            case 'raised-bed': case 'sandbox': rect(-w * 0.42, -d * 0.35, w * 0.84, d * 0.7, item.type === 'sandbox' ? '#eedfae' : '#5e432f'); break;
+            case 'pool': part('ellipse', { rx: w * 0.42, ry: d * 0.42 }, '#8fd0f5'); break;
+            case 'trampoline': part('ellipse', { rx: w * 0.38, ry: d * 0.38 }, '#111522'); break;
         }
     }
 

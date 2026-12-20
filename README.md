@@ -28,10 +28,11 @@ dotnet test
 
 In Rider: use the shared run configs from `.run/`.
 
-Without the identity provider, sign everyone in as a local user (Development only):
+`Auth:Open` (env `Auth__Open`, `AUTH_OPEN` in `deploy/*.env`) switches the sign-in off: every visitor shares the same
+gardens. On for the proof of concept.
 
 ```bash
-Auth__DevUser=dev dotnet run --project src/FourSeasons.Adapters.Rest --launch-profile http
+Auth__Open=true dotnet run --project src/FourSeasons.Adapters.Rest --launch-profile http
 ```
 
 ## Sign-in
