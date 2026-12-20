@@ -156,21 +156,28 @@ export function create(host, dotnet) {
         }
     }
 
-    // dots on a fixed grid, so they stay put while the bed is edited
+    // dots scattered around a fixed grid, so they stay put while the bed is edited
     function drawBed(item, group) {
         if (!item.leaf && !item.bloom) return;
         const xs = item.points.map(p => p.x), ys = item.points.map(p => p.y);
-        const step = Math.max(0.35, Math.sqrt((Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) / 300));
+        const step = Math.max(0.3, Math.sqrt((Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) / 360));
         const inside = (x, y) => item.points.reduce((c, a, i) => {
             const b = item.points[(i + 1) % item.points.length];
             return (a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ? !c : c;
         }, false);
-        let n = 0;
-        for (let x = Math.ceil(Math.min(...xs) / step) * step; x < Math.max(...xs); x += step)
-            for (let y = Math.ceil(Math.min(...ys) / step) * step; y < Math.max(...ys); y += step) {
+        const noise = (i, j, k) => {
+            const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453;
+            return v - Math.floor(v);
+        };
+        const i0 = Math.ceil(Math.min(...xs) / step), i1 = Math.floor(Math.max(...xs) / step);
+        const j0 = Math.ceil(Math.min(...ys) / step), j1 = Math.floor(Math.max(...ys) / step);
+        for (let i = i0; i <= i1; i++)
+            for (let j = j0; j <= j1; j++) {
+                const x = (i + (noise(i, j, 1) - 0.5) * 0.9) * step, y = (j + (noise(i, j, 2) - 0.5) * 0.9) * step;
                 if (!inside(x, y)) continue;
-                const fill = item.bloom && n++ % 2 === 0 ? item.bloom : item.leaf ?? item.bloom;
-                svg('circle', { cx: x, cy: -y, r: step * 0.33, fill }, group);
+                const r = step * (0.28 + noise(i, j, 3) * 0.2);
+                const fill = item.bloom && noise(i, j, 4) < 0.5 ? item.bloom : item.leaf ?? item.bloom;
+                svg('circle', { cx: x, cy: -y, r, fill }, group);
             }
     }
 
