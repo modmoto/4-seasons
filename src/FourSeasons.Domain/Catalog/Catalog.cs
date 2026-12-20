@@ -48,6 +48,9 @@ public sealed record Furnishing(string Id, string Name, double Width, double Dep
         new("swing", "Schaukel", 2.4, 1.6, 2.2, "#7a6a55"),
         new("metal-gate", "Metalltor", 1.4, 0.15, 2.1, "#2f3338", Gate: true),
         new("wooden-door", "Holztür", 1.1, 0.15, 1.9, "#8a5a32", Gate: true),
+        new("window-door", "Tür mit Fenster", 1.1, 0.15, 2, "#3f6b45", Gate: true),
+        new("picket-gate", "Lattentür", 1.1, 0.12, 1.2, "#e9e4d8", Gate: true),
+        new("double-gate", "Flügeltor", 2.8, 0.15, 1.6, "#2f3338", Gate: true),
     ];
 
     public static Furnishing? Find(string? id) => All.FirstOrDefault(f => f.Id == id);

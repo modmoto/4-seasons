@@ -146,6 +146,10 @@ else
                         {
                             <label>Breite (m) @Number(item.Size, 0.1, 15, v => item.Size = v)</label>
                             <label>Tiefe (m) @Number(item.Depth, 0.1, 15, v => item.Depth = v)</label>
+                            @if (Furnishing.Find(item.Type)?.Gate == true)
+                            {
+                                <label class="row"><input type="checkbox" checked="@item.Open" @onchange="@(e => EditAsync(() => item.Open = (bool)e.Value!))" /> Offen</label>
+                            }
                             <label>Drehung <input type="range" min="0" max="355" step="5" value="@item.Rotation"
                                 @onchange="@(e => EditAsync(() => item.Rotation = double.Parse((string)e.Value!, CultureInfo.InvariantCulture)))" />
                                 @item.Rotation°</label>

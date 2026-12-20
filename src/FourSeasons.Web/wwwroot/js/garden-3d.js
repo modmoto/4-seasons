@@ -214,6 +214,82 @@ function ground(type, color) {
     return material('#ffffff', { map: texture });
 }
 
+// posts stay, the leaves swing into the garden around their hinge when open
+function gate(group, item, main, wood, dark) {
+    const w = item.size, h = item.height || 1;
+    const part = (parent, geometry, mat, x, y, z = 0) => mesh(parent, geometry, mat, v(x, y, z));
+    // boxes stand on their lower face
+    const box = (parent, mat, x, y, bw, bh, bd, z = 0) => part(parent, new THREE.BoxGeometry(bw, bh, bd).translate(0, bh / 2, 0), mat, x, y, z);
+    const knob = (parent, x, y) => [-0.07, 0.07].forEach(z => part(parent, new THREE.SphereGeometry(0.035, 12, 8), dark, x, y, z));
+    // side -1 is hinged on the left, 1 on the right; inside it, x counts from the middle of the gate
+    const leaf = side => {
+        const hinge = new THREE.Group(), inside = new THREE.Group();
+        hinge.position.x = side * (w / 2 - 0.1);
+        hinge.rotation.y = item.open ? -side * 1.7 : 0;
+        inside.position.x = -hinge.position.x;
+        hinge.add(inside);
+        group.add(hinge);
+        return inside;
+    };
+    const posts = (mat, height, width = 0.1) => [-1, 1].forEach(s => box(group, mat, s * (w / 2 - 0.05), 0, width, height, 0.14));
+    const bars = (parent, from, to, top) => {
+        for (let x = from + 0.08; x < to - 0.04; x += 0.13) box(parent, main, x, 0.08, 0.025, top(x) - 0.08, 0.025);
+    };
+    if (item.type === 'metal-gate') {
+        const spring = h - w / 2 + 0.1, radius = w / 2 - 0.1;
+        posts(main, spring);
+        for (const s of [-1, 1]) part(group, new THREE.SphereGeometry(0.09, 16, 12), main, s * (w / 2 - 0.05), spring + 0.08);
+        // round top with bars reaching up into it, and a ring in the middle
+        const door = leaf(-1);
+        part(door, new THREE.TorusGeometry(radius, 0.035, 8, 32, Math.PI), main, 0, spring - 0.1);
+        bars(door, -radius, radius, x => spring - 0.1 + Math.sqrt(Math.max(radius * radius - x * x, 0)));
+        for (const y of [0.12, spring - 0.15]) box(door, main, 0, y, radius * 2, 0.05, 0.04);
+        part(door, new THREE.TorusGeometry(0.17, 0.02, 8, 24), material('#c9a227'), 0, spring * 0.62, 0.035);
+    } else if (item.type === 'double-gate') {
+        posts(main, h + 0.15, 0.12);
+        const radius = w / 2 - 0.1;
+        for (const s of [-1, 1]) {
+            const door = leaf(s), from = Math.min(0, s * radius), to = Math.max(0, s * radius);
+            // both leaves together form a shallow arch
+            const top = x => h - 0.35 * (x / radius) ** 2;
+            bars(door, from, to, top);
+            for (const y of [0.12, h - 0.45]) box(door, main, (from + to) / 2, y, radius - 0.02, 0.05, 0.04);
+            for (let x = from; x < to - 0.01; x += radius / 8) {
+                const a = x, b = x + radius / 8;
+                box(door, main, (a + b) / 2, top((a + b) / 2) - 0.03, Math.hypot(b - a, top(b) - top(a)), 0.05, 0.05)
+                    .rotation.z = Math.atan2(top(b) - top(a), b - a);
+            }
+        }
+    } else if (item.type === 'picket-gate') {
+        posts(wood, h + 0.08);
+        const door = leaf(-1), inner = w - 0.2;
+        for (let i = 0; i < 7; i++) {
+            const x = -inner / 2 + (i + 0.5) * inner / 7;
+            box(door, main, x, 0.08, inner / 7 - 0.05, h - 0.16, 0.025);
+            part(door, new THREE.ConeGeometry((inner / 7 - 0.05) * 0.7, 0.09, 4).rotateY(Math.PI / 4), main, x, h - 0.035);
+        }
+        for (const y of [0.25, h - 0.35]) box(door, wood, 0, y, inner, 0.08, 0.06);
+        knob(door, inner / 2 - 0.1, h * 0.6);
+    } else {
+        posts(wood, h);
+        box(group, wood, 0, h, w + 0.14, 0.1, 0.18);
+        const door = leaf(-1), inner = w - 0.2;
+        if (item.type === 'window-door') {
+            // a frame around the window, so one can look through
+            box(door, main, 0, 0.04, inner, h * 0.55, 0.06);
+            box(door, main, 0, h - 0.2, inner, 0.19, 0.06);
+            for (const s of [-1, 1]) box(door, main, s * (inner / 2 - 0.08), h * 0.55, 0.16, h * 0.45 - 0.1, 0.06);
+            box(door, material('#bfe3ea', { transparent: true, opacity: 0.4 }), 0, h * 0.55, inner - 0.3, h * 0.45 - 0.2, 0.02);
+            box(door, wood, 0, h * 0.55, 0.03, h * 0.45 - 0.2, 0.05);
+            knob(door, inner / 2 - 0.09, h * 0.48);
+        } else {
+            for (let i = 0; i < 6; i++) box(door, main, -inner / 2 + (i + 0.5) * inner / 6, 0.04, inner / 6 - 0.008, h - 0.05, 0.05);
+            for (const y of [0.3, h - 0.35]) box(door, wood, 0, y, inner, 0.1, 0.09);
+            knob(door, inner / 2 - 0.09, h * 0.52);
+        }
+    }
+}
+
 function furnishing(world, item, night) {
     const group = new THREE.Group(), [p] = item.points;
     group.position.copy(at(p.x, p.y));
@@ -229,29 +305,8 @@ function furnishing(world, item, night) {
         for (const x of [-1, 1]) for (const z of [-1, 1]) box(mat, x * (w / 2 - 0.05), 0, z * (d / 2 - 0.05), 0.07, height, 0.07);
     };
     switch (item.type) {
-        case 'metal-gate': {
-            const spring = h - w / 2 + 0.1, radius = w / 2 - 0.1;
-            for (const x of [-1, 1]) {
-                box(main, x * (w / 2 - 0.05), 0, 0, 0.1, spring, 0.1);
-                mesh(group, new THREE.SphereGeometry(0.09, 16, 12), main, v(x * (w / 2 - 0.05), spring + 0.08, 0));
-            }
-            // round top with bars reaching up into it, and a ring in the middle
-            const arch = new THREE.TorusGeometry(radius, 0.035, 8, 32, Math.PI);
-            mesh(group, arch, main, v(0, spring - 0.1, 0));
-            for (let x = -radius + 0.11; x < radius; x += 0.13)
-                box(main, x, 0.08, 0, 0.025, spring - 0.18 + Math.sqrt(radius * radius - x * x), 0.025);
-            for (const y of [0.12, spring - 0.15]) box(main, 0, y, 0, radius * 2, 0.05, 0.04);
-            mesh(group, new THREE.TorusGeometry(0.17, 0.02, 8, 24), material('#c9a227'), v(0, spring * 0.62, 0.035));
-            break;
-        }
-        case 'wooden-door':
-            for (const x of [-1, 1]) box(wood, x * (w / 2 - 0.05), 0, 0, 0.1, h, 0.14);
-            box(wood, 0, h, 0, w + 0.14, 0.1, 0.18);
-            for (let i = 0; i < 6; i++)
-                box(main, -w / 2 + 0.1 + (i + 0.5) * (w - 0.2) / 6, 0.04, 0, (w - 0.2) / 6 - 0.008, h - 0.05, 0.05);
-            for (const y of [0.3, h - 0.35]) box(wood, 0, y, 0, w - 0.2, 0.1, 0.09);
-            mesh(group, new THREE.SphereGeometry(0.035, 12, 8), dark, v(w / 2 - 0.19, h * 0.52, 0.07));
-            mesh(group, new THREE.SphereGeometry(0.035, 12, 8), dark, v(w / 2 - 0.19, h * 0.52, -0.07));
+        case 'metal-gate': case 'wooden-door': case 'window-door': case 'picket-gate': case 'double-gate':
+            gate(group, item, main, wood, dark);
             break;
         case 'chair': case 'bench':
             legs(h * 0.5, dark);
@@ -409,7 +464,7 @@ function build(scene) {
     area(world, scene.boundary, 0, material(winter ? '#8f9c6a' : scene.month >= 10 ? '#8c9c58' : '#79a851'), 0);
 
     fence(world, scene.boundary, scene.fence,
-        scene.items.filter(i => i.type === 'metal-gate' || i.type === 'wooden-door'));
+        scene.items.filter(i => i.gate));
 
     const houses = { House: ['#e8ddc8', '#8a4b3b'], NeighbourBuilding: ['#d8d3ca', '#6f6a66'], Garage: ['#b9bec4', '#777d84'], Building: ['#a9825c', '#5e4a38'] };
     let lamps = 0, layer = 0;

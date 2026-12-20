@@ -30,6 +30,9 @@ public sealed class Item
     /// <summary>Degrees, counter-clockwise seen from above.</summary>
     public double Rotation { get; set; }
 
+    /// <summary>A gate or door standing open.</summary>
+    public bool Open { get; set; }
+
     public double Height { get; set; } = 1;
 
     /// <summary>Name of a species the catalogue does not know; <see cref="SpeciesId"/> then only gives the shape.</summary>
