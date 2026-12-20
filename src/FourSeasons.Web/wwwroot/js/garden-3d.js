@@ -563,6 +563,7 @@ function build(scene, redraw) {
     let lamps = 0, layer = 0;
     const grown = plantsLoaded() ? planting(night) : null;
     for (const item of scene.items) {
+        if (item.kind === 'Mound') continue;   // shapes the ground, nothing to build
         if (item.kind === 'Street') area(world, item.points, 0, skinned('#5d6066', 'asphalt'), 0.01);
         // later surfaces lie on top of earlier ones
         else if (item.kind === 'Surface') {

@@ -541,9 +541,10 @@ else
     private async Task CallJsAsync(Func<Task> call)
     {
         try { await call(); }
-        catch (JSException)
+        catch (JSException e)
         {
-            _message = _walk ? "Der 3D-Rundgang braucht WebGL. Dein Browser stellt es nicht bereit."
+            Console.Error.WriteLine(e.Message);
+            _message = _walk ? "Der 3D-Rundgang konnte nicht gezeichnet werden. Lade die Seite neu."
                 : "Der Plan konnte nicht gezeichnet werden. Lade die Seite neu.";
             StateHasChanged();
         }
