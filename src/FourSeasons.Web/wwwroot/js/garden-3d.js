@@ -1,6 +1,10 @@
 import * as THREE from '../lib/three/three.module.js';
 
-const EYE = 1.7;
+// below a real eye height: on a flat screen a true one feels too tall
+const EYE = 1.4;
+// degrees across the screen: a wider view makes everything look small
+const VIEW = 62;
+const vertical = aspect => Math.min(55, 2 * Math.atan(Math.tan(VIEW * Math.PI / 360) / aspect) * 180 / Math.PI);
 const material = (color, options = {}) => new THREE.MeshLambertMaterial({ color, ...options });
 // same picture on every redraw
 const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -345,7 +349,7 @@ export function create(host) {
     renderer.domElement.tabIndex = 0;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400); // a wider angle makes everything look small
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
     camera.rotation.order = 'YXZ';
     const sky = new THREE.HemisphereLight('#ffffff', '#556644', 1.6);
     const sun = new THREE.DirectionalLight('#fff2dd', 1.8);
@@ -388,9 +392,9 @@ export function create(host) {
         frame = requestAnimationFrame(tick);
         const step = Math.min((time - last) / 1000, 0.1);
         last = time;
-        const speed = 1.4 * step; // metres per second, a stroll
-        if (pressed.has('turnLeft')) yaw += 1.4 * step;
-        if (pressed.has('turnRight')) yaw -= 1.4 * step;
+        const speed = 3 * step;
+        if (pressed.has('turnLeft')) yaw += 1.8 * step;
+        if (pressed.has('turnRight')) yaw -= 1.8 * step;
         const ahead = (pressed.has('forward') ? 1 : 0) - (pressed.has('back') ? 1 : 0);
         const side = (pressed.has('right') ? 1 : 0) - (pressed.has('left') ? 1 : 0);
         camera.position.x += (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * speed;
@@ -401,6 +405,7 @@ export function create(host) {
         if (width && height && (canvas.width !== Math.floor(width * renderer.getPixelRatio()) || camera.aspect !== width / height)) {
             renderer.setSize(width, height);
             camera.aspect = width / height;
+            camera.fov = vertical(camera.aspect);
             camera.updateProjectionMatrix();
         }
         renderer.render(scene, camera);
