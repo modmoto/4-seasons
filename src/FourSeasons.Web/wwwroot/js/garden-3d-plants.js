@@ -1,6 +1,6 @@
 import * as THREE from '../lib/three/three.module.js';
 import { sway } from './garden-3d-wind.js';
-import { flower, DAISY, TULIP, ROSE, ANEMONE, CLUSTER, SPIKE, BELL, BALL, STAR, BLOSSOM, PLUME } from './garden-3d-flowers.js';
+import { flower, DAISY, TULIP, TRUMPET, ROSE, ANEMONE, CLUSTER, SPIKE, BELL, BALL, STAR, BLOSSOM, PLUME } from './garden-3d-flowers.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -290,8 +290,13 @@ export function planting(night) {
                 const start = spot.clone().addScaledVector(grow, -length * 0.35);
                 if (leaves) card(leaves, start, grow, side, length, length * 0.85, normal, p => light(p) * own, cell(i % 4, 2, 2));
                 if (petals && (!leaves || rnd() < 0.3))
-                    head(item.bloom, spot.clone().addScaledVector(out, length * 0.2), length * 0.44, BLOSSOM, rnd,
-                        normal.clone().add(out).normalize(), light(spot) * 0.4 + 0.65);
+                {
+                    const type = shapeOf(item, BLOSSOM), wide = { [CLUSTER]: 0.66, [SPIKE]: 0.34, [STAR]: 0.3, [ROSE]: 0.4, [ANEMONE]: 0.38, [TULIP]: 0.42 }[type] ?? 0.44;
+                    // panicles stand up, those of climbers hang down
+                    const tilt = type !== SPIKE ? normal.clone().add(out).normalize()
+                        : item.shape === 'Climber' ? nod(rnd, 0.3).negate() : nod(rnd, 0.6);
+                    head(item.bloom, spot.clone().addScaledVector(out, length * 0.2), length * wide, type, rnd, tilt, light(spot) * 0.4 + 0.65);
+                }
             }
         }
     }
@@ -372,7 +377,12 @@ export function planting(night) {
         return spot(1);
     }
 
-    const heartOf = color => {
+    // the bloom shape the catalog names for this plant
+    const shapeOf = (item, otherwise) => item.flower?.toLowerCase() ?? otherwise;
+
+    const heartOf = (color, type) => {
+        // the trumpet of a daffodil is deeper than its petals
+        if (type === TRUMPET) return '#f2a01c';
         const hsl = new THREE.Color(color).getHSL({}, THREE.SRGBColorSpace);
         return hsl.h > 0.08 && hsl.h < 0.19 && hsl.s > 0.5 ? '#6b4318' : '#e9b51f';
     };
@@ -383,7 +393,7 @@ export function planting(night) {
         const turn = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, tilt)
             .multiply(new THREE.Quaternion().setFromAxisAngle(UP, rnd() * 6.3)));
         const own = light * (0.9 + rnd() * 0.18), half = size / 2;
-        for (const [part, tone] of [[shape.petals, color], [shape.heart, heartOf(color)]]) {
+        for (const [part, tone] of [[shape.petals, color], [shape.heart, heartOf(color, type)]]) {
             if (!part.length) continue;
             const b = bin('petals', tone);
             for (const [p, n, shade] of part) {
@@ -420,12 +430,12 @@ export function planting(night) {
         const near = radius => v(base.x + (rnd() - 0.5) * radius * 2, base.y, base.z + (rnd() - 0.5) * radius * 2);
         const blades = bin('blades', item.leaf ?? '#8a7a55');
         const green = bin('stems', item.leaf ?? '#8a7a55');
-        const type = bulb ? [TULIP, TULIP, BALL, BELL][kind % 4] : [DAISY, ROSE, CLUSTER, SPIKE, ANEMONE, CLUSTER][kind % 6];
+        const type = shapeOf(item, bulb ? [TULIP, TULIP, BALL, BELL][kind % 4] : [DAISY, ROSE, CLUSTER, SPIKE, ANEMONE, CLUSTER][kind % 6]);
         const lit = p => 0.55 + 0.55 * (p.y - base.y) / height;
         if (grass) {
             for (let i = 0; i < 130; i++) {
                 const tip = blade(blades, near(r * 0.15), height * (0.5 + rnd() * 0.5), r * (0.2 + rnd()), 0.007, rnd);
-                if (item.bloom && i % 9 === 0) head(item.bloom, tip, height * 0.22, PLUME, rnd, nod(rnd, 0.6));
+                if (item.bloom && i % 9 === 0) head(item.bloom, tip, height * 0.22, shapeOf(item, PLUME), rnd, nod(rnd, 0.6));
             }
             return;
         }
@@ -433,7 +443,7 @@ export function planting(night) {
             for (let i = 0; i < 10; i++) blade(blades, near(r * 0.2), height * (0.35 + rnd() * 0.45), r * (0.3 + rnd() * 0.5), 0.02, rnd);
             for (let i = 0; i < (item.bloom ? 6 : 0); i++) {
                 const points = stem(green, near(r * 0.45), height * (0.75 + rnd() * 0.3), r * 0.15, 0.007, rnd);
-                const wide = type === TULIP ? 0.085 : type === BALL ? 0.1 : 0.14;
+                const wide = type === TULIP ? 0.085 : type === BALL || type === TRUMPET ? 0.1 : 0.14;
                 head(item.bloom, points[3], wide * (0.85 + rnd() * 0.3) + r * 0.03, type, rnd, nod(rnd, 0.25));
             }
             return;
@@ -455,7 +465,8 @@ export function planting(night) {
                     clamp(height * 0.22, 0.05, 0.14) * (1.15 - t * 0.6), 0.5, rnd, lit);
             }
             if (!item.bloom) continue;
-            const wide = { [DAISY]: 0.11, [ROSE]: 0.11, [CLUSTER]: 0.15, [SPIKE]: 0.11, [ANEMONE]: 0.1 }[type] + r * 0.05;
+            // tall plants like sunflowers carry larger heads
+            const wide = ({ [CLUSTER]: 0.15, [ANEMONE]: 0.1, [STAR]: 0.07 }[type] ?? 0.11) * Math.max(1, height) + r * 0.05;
             head(item.bloom, points[3], wide * (0.8 + rnd() * 0.4), type, rnd, nod(rnd, type === SPIKE ? 0.2 : 0.7));
             // a bud or a second, smaller flower on a side stem
             if (type !== SPIKE && rnd() < 0.6) {
@@ -476,7 +487,8 @@ export function planting(night) {
             const length = Math.max(height, 0.1) * (0.65 + rnd() * 0.55);
             if (leaf) leafAt(leaf, root, a + (rnd() - 0.5) * 2, 0.35 + rnd() * 0.7, length, 0.75, rnd, p => 0.65 + (p.y - base.y) * 2.5 - d / r * 0.1);
             if (item.bloom && i % 2 === 0)
-                head(item.bloom, root.clone().add(v(0, height * (0.55 + rnd() * 0.45), 0)), 0.065 + rnd() * 0.025, STAR, rnd, nod(rnd, 0.6));
+                head(item.bloom, root.clone().add(v(0, height * (0.55 + rnd() * 0.45), 0)), 0.065 + rnd() * 0.025, shapeOf(item, STAR), rnd,
+                    nod(rnd, shapeOf(item, STAR) === SPIKE ? 0.2 : 0.6));
         }
     }
 

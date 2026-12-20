@@ -19,7 +19,7 @@ public sealed record Scene(IReadOnlyList<Point> Boundary, IReadOnlyList<SceneIte
 
 public sealed record SceneItem(Guid Id, string Kind, string Name, IReadOnlyList<Point> Points, double Height,
     double Size, double Depth, double Rotation, string? Type, string? Shape, string? Leaf, string? Bloom, string? Color,
-    bool Round, bool Hidden, bool Suggested, double Elevation, bool Gate, bool Open, IReadOnlyList<Opening>? Openings)
+    bool Round, bool Hidden, bool Suggested, double Elevation, bool Gate, bool Open, IReadOnlyList<Opening>? Openings, string? Flower)
 {
     public static SceneItem Of(Item item, int month, Point garden)
     {
@@ -38,7 +38,8 @@ public sealed record SceneItem(Guid Id, string Kind, string Name, IReadOnlyList<
             item.Kind == ItemKind.Light ? item.Color : look?.Bloom, color, furnishing?.Round ?? false,
             look?.Hidden ?? false, item.Suggested, item.Elevation,
             item.Kind == ItemKind.Object && furnishing?.Gate == true, item.Open,
-            Facade.Editable(item) || item.Kind == ItemKind.NeighbourBuilding ? Facade.Of(item, garden) : null);
+            Facade.Editable(item) || item.Kind == ItemKind.NeighbourBuilding ? Facade.Of(item, garden) : null,
+            species?.Flower?.ToString());
     }
 }
 

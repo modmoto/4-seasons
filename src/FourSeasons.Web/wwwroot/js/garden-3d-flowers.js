@@ -2,7 +2,7 @@ import * as THREE from '../lib/three/three.module.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
-export const DAISY = 'daisy', TULIP = 'tulip', ROSE = 'rose', ANEMONE = 'anemone', CLUSTER = 'cluster', SPIKE = 'spike',
+export const DAISY = 'daisy', TULIP = 'tulip', TRUMPET = 'trumpet', ROSE = 'rose', ANEMONE = 'anemone', CLUSTER = 'cluster', SPIKE = 'spike',
     BELL = 'bell', BALL = 'ball', STAR = 'star', BLOSSOM = 'blossom', PLUME = 'plume';
 
 // a flower of radius about 1 that opens upwards, as triangles: petals in the colour of the bloom, heart in its own
@@ -97,6 +97,15 @@ const build = {
         d.ring(3, 0, { length: 1.6, width: 1.25, lift: 0.5, curl: 1.35, cup: 0.7, y: -0.35, rows: 7 });
         d.ring(3, Math.PI / 3, { length: 1.5, width: 1.15, lift: 0.7, curl: 1.1, cup: 0.65, y: -0.32, light: 0.92, rows: 7 });
         d.stamens(5, 0.16, 0.25);
+    },
+    [TRUMPET](d) {
+        d.ring(3, 0, { width: 0.7, lift: 0.15, curl: 0.1, cup: 0.25 });
+        d.ring(3, Math.PI / 3, { width: 0.65, lift: 0.2, curl: 0.1, cup: 0.25, y: 0.02 });
+        // the tube in the middle with its wavy rim
+        d.surface(d.heart, (u, s) => {
+            const a = s * Math.PI, r = 0.2 + 0.1 * u + 0.08 * u ** 4;
+            return v(Math.cos(a) * r, 0.05 + u * 0.55 + (u > 0.9 ? 0.04 * Math.cos(a * 9) : 0), Math.sin(a) * r);
+        }, 4, 18, u => 0.7 + 0.35 * u);
     },
     [ROSE](d) {
         d.ring(7, 0, { length: 1, width: 0.85, lift: 0.1, curl: 0.55, cup: 0.45 });
