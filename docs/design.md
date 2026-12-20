@@ -48,8 +48,10 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
   schwer für den Browser und zeigen weder Monat noch Blütenfarbe.
 - 3D-Rasen (`garden-3d-grass.js`): einzelne Halme auf dem Rasen, höher in der Blumenwiese; keine unter Belägen,
   Beeten, Gebäuden und festen Objekten. Ringsum stehen Bäume in Gruppen, damit der Garten nicht auf leerer Ebene steht.
-- 3D-Möbel (`garden-3d-models.js`): glTF (CC0) für Stuhl, Tisch, Bank, Regentonne. Fehlt ein Modell oder Foto,
-  bleibt der Grundkörper.
+- 3D-Möbel: glTF (CC0) für Klappstuhl, Klapptisch, Regentonne (`garden-3d-models.js`). Bank, Liege, Sonnenschirm,
+  Kugelgrill und Pool sind aus Teilen gebaut (`garden-3d-things.js`). Fehlt ein Modell oder Foto, bleibt der Grundkörper.
+- 3D-Gebäude (`garden-3d-house.js`): Sockel, Dach mit Überstand, Traufe, Dachrinne und Fallrohr, Fenster mit Rahmen und
+  Sims, Haustür mit Lampe zum Garten, Garagentor zur Straße. Nachts leuchten die meisten Fenster.
 - .NET hält das Modell. JavaScript zeichnet und meldet Änderungen.
 - Koordinaten: Meter ab einem Ursprung pro Garden, x = Ost, y = Nord.
 - Mit Login gehören Gärten einem User. Gartendaten liegen nur in der Datenbank, nie im Repo.
@@ -82,5 +84,5 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Eigene Species anlegen.
 - Fotos pro Pflanze.
 - Platzhalter-Icons ersetzen.
-- 3D-Optik: Sonnenliege, Grill, Pool usw. sind noch Grundkörper.
+- 3D-Optik: Gartenhaus, Gewächshaus, Trampolin, Schaukel und Brunnen sind noch Grundkörper.
 - 3D-Flüssigkeit auf echtem Tablet prüfen.

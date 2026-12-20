@@ -4,6 +4,8 @@ import { dress } from './garden-3d-surfaces.js';
 import { loadPlants, plantsLoaded, planting } from './garden-3d-plants.js';
 import { loadModels, model } from './garden-3d-models.js';
 import { lawn, patches } from './garden-3d-grass.js';
+import { building } from './garden-3d-house.js';
+import { thing } from './garden-3d-things.js';
 
 const EYE = 1.6;
 // on a flat screen true measures look small, so the surroundings are enlarged
@@ -99,37 +101,6 @@ function area(parent, points, height, mat, lift = 0) {
         : new THREE.ShapeGeometry(shape);
     geometry.rotateX(-Math.PI / 2);
     return mesh(parent, geometry, mat, v(0, lift, 0));
-}
-
-// gable roof over the rectangle that follows the longest wall
-function roof(parent, points, height, mat) {
-    let best = 0, ux = 1, uy = 0;
-    points.forEach((a, i) => {
-        const b = points[(i + 1) % points.length], l = Math.hypot(b.x - a.x, b.y - a.y);
-        if (l > best) [best, ux, uy] = [l, (b.x - a.x) / l, (b.y - a.y) / l];
-    });
-    const along = points.map(p => p.x * ux + p.y * uy), across = points.map(p => p.y * ux - p.x * uy);
-    const [a0, a1, c0, c1] = [Math.min(...along), Math.max(...along), Math.min(...across), Math.max(...across)];
-    const mid = (c0 + c1) / 2, rise = (c1 - c0) * 0.35;
-    const p = (a, c, up) => at(a * ux - c * uy, a * uy + c * ux, up);
-    const [A, B, C, D] = [p(a0, c0, height), p(a1, c0, height), p(a1, c1, height), p(a0, c1, height)];
-    const R = p(a0, mid, height + rise), S = p(a1, mid, height + rise);
-    const geometry = new THREE.BufferGeometry().setFromPoints([A, B, S, A, S, R, C, D, R, C, R, S, D, A, R, B, C, S]);
-    geometry.computeVertexNormals();
-    mesh(parent, geometry, mat, v(0, 0, 0));
-}
-
-function windows(parent, points, height, night) {
-    const mat = night ? new THREE.MeshBasicMaterial({ color: '#ffd98a' }) : material('#5f7f99', { roughness: 0.08, metalness: 0.6 });
-    points.forEach((a, i) => {
-        const b = points[(i + 1) % points.length], length = Math.hypot(b.x - a.x, b.y - a.y);
-        for (let s = 1.5; s < length - 1; s += 2.8)
-            for (let floor = 1.4; floor < height - 0.6; floor += 2.6) {
-                const w = mesh(parent, new THREE.BoxGeometry(1, 1.1, 0.08), mat,
-                    at(a.x + (b.x - a.x) * s / length, a.y + (b.y - a.y) * s / length, floor));
-                w.rotation.y = Math.atan2(b.y - a.y, b.x - a.x);
-            }
-    });
 }
 
 function flowers(parent, color, count, rnd, centre, radius, flat, size) {
@@ -422,7 +393,7 @@ function furnishing(world, item, night) {
     group.position.copy(at(p.x, p.y));
     group.rotation.y = item.rotation * Math.PI / 180;
     world.add(group);
-    const loaded = model(item);
+    const loaded = model(item) ?? thing(item);
     if (loaded) return group.add(loaded);
     const w = item.size, d = item.depth, h = item.height || 1;
     const main = material(item.color), dark = material('#3c3f44'), wood = skinned('#6b4f36', 'planks');
@@ -601,11 +572,9 @@ function build(scene, redraw) {
     fence(world, scene.boundary, scene.fence,
         scene.items.filter(i => i.gate));
 
-    // wall colour and picture, roof colour and picture
-    const houses = {
-        House: ['#e8ddc8', 'plaster', '#8a4b3b', 'tiles-clay'], NeighbourBuilding: ['#d8d3ca', 'plaster', '#6f6a66', 'tiles-grey'],
-        Garage: ['#b9bec4', 'plaster', '#777d84', 'asphalt'], Building: ['#a9825c', 'planks', '#5e4a38', 'tiles-grey']
-    };
+    const centre = scene.boundary.reduce((c, p) => ({ x: c.x + p.x / scene.boundary.length, y: c.y + p.y / scene.boundary.length }), { x: 0, y: 0 });
+    const streets = scene.items.filter(i => i.kind === 'Street').flatMap(i => i.points);
+    const nearest = p => streets.reduce((best, s) => !best || Math.hypot(s.x - p.x, s.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y) ? s : best, null);
     let lamps = 0, layer = 0;
     const grown = plantsLoaded() ? planting(night) : null;
     for (const item of scene.items) {
@@ -623,7 +592,7 @@ function build(scene, redraw) {
         else if (item.kind === 'Light') {
             const [p] = item.points;
             mesh(world, shared.cylinder, material('#333333'), at(p.x, p.y), v(0.03, item.height, 0.03));
-            mesh(world, shared.ball, night ? new THREE.MeshBasicMaterial({ color: item.bloom }) : material('#eeeeee'),
+            mesh(world, shared.ball, night ? new THREE.MeshBasicMaterial({ color: new THREE.Color(item.bloom).multiplyScalar(5) }) : material('#f2f0ea', { roughness: 0.25 }),
                 at(p.x, p.y, item.height), v(0.09, 0.09, 0.09));
             // every light source costs shader time
             if (night && lamps++ < 24) {
@@ -632,12 +601,8 @@ function build(scene, redraw) {
                 world.add(light);
             }
         } else {
-            const [wall, wallSkin, top, topSkin] = houses[item.kind];
-            const height = item.height || 3;
-            area(world, item.points, height, skinned(wall, wallSkin));
-            if (item.kind === 'Garage') area(world, item.points, 0.15, skinned(top, topSkin), height);
-            else roof(world, item.points, height, skinned(top, topSkin, { side: THREE.DoubleSide }));
-            if (item.kind === 'House' || item.kind === 'NeighbourBuilding') windows(world, item.points, height, night);
+            const middle = item.points.reduce((c, p) => ({ x: c.x + p.x / item.points.length, y: c.y + p.y / item.points.length }), { x: 0, y: 0 });
+            building(world, item, night, Math.min(...item.points.map(p => rise(p.x, p.y))), centre, nearest(middle));
         }
     }
     grown?.into(world);

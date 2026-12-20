@@ -1,7 +1,8 @@
 import * as THREE from '../lib/three/three.module.js';
 import { GLTFLoader } from '../lib/three/addons/loaders/GLTFLoader.js';
 
-const FILES = { chair: 'chair', table: 'table', bench: 'bench', 'rain-barrel': 'barrel' };
+// folder in models/, where a file holds several things the name of the one meant, and the turn that makes it face +z
+const FILES = { chair: ['bistro', 'chair_01', Math.PI], table: ['bistro', 'table'], 'rain-barrel': ['barrel'] };
 const models = new Map();
 
 // the mean colour of the model's picture, to paint it in the chosen colour
@@ -17,15 +18,20 @@ function mean(image) {
 
 // each model on its own: one that fails leaves its simple shape in place
 export function loadModels() {
-    const loader = new GLTFLoader();
-    return Promise.allSettled(Object.entries(FILES).map(async ([type, folder]) => {
-        const { scene } = await loader.loadAsync(new URL(`../models/${folder}/model.gltf`, import.meta.url).href);
+    const loader = new GLTFLoader(), files = new Map();
+    return Promise.allSettled(Object.entries(FILES).map(async ([type, [folder, part, turn = 0]]) => {
+        if (!files.has(folder)) files.set(folder, loader.loadAsync(new URL(`../models/${folder}/model.gltf`, import.meta.url).href));
+        const { scene: file } = await files.get(folder);
+        const scene = part ? new THREE.Group().add(file.getObjectByName(part).clone()) : file;
+        const inner = scene.children[0];
         scene.traverse(o => {
+            if (o === inner && part) o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn);
             if (!o.isMesh) return;
             o.geometry.userData.shared = true;
-            for (const t of [o.material.map, o.material.normalMap]) if (t) t.userData.shared = true;
+            for (const t of [o.material.map, o.material.normalMap, o.material.roughnessMap]) if (t) t.userData.shared = true;
             o.material.userData.mean = mean(o.material.map.image);
         });
+        scene.updateMatrixWorld(true);
         models.set(type, { scene, box: new THREE.Box3().setFromObject(scene) });
     }));
 }

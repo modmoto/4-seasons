@@ -18,10 +18,8 @@ Plants use leaves [LeafSet002](https://ambientcg.com/view?id=LeafSet002), [LeafS
 the fir twigs of [fir_tree_01](https://polyhaven.com/a/fir_tree_01) and the bark
 [bark_brown_02](https://polyhaven.com/a/bark_brown_02) (Poly Haven).
 
-Models in `wwwroot/models` (CC0, Poly Haven):
-[painted_wooden_chair_01](https://polyhaven.com/a/painted_wooden_chair_01),
-[painted_wooden_table](https://polyhaven.com/a/painted_wooden_table),
-[painted_wooden_sofa](https://polyhaven.com/a/painted_wooden_sofa), [barrel_03](https://polyhaven.com/a/barrel_03).
+Models in `wwwroot/models` (CC0, Poly Haven, textures shrunk to 512 px):
+[outdoor_table_chair_set_01](https://polyhaven.com/a/outdoor_table_chair_set_01), [barrel_03](https://polyhaven.com/a/barrel_03).
 
 ## Run locally
 

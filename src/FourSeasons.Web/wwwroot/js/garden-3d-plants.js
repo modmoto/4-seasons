@@ -386,7 +386,7 @@ export function planting(night) {
         const up = h => v(base.x, base.y + h, base.z);
         const radius = size / 2, green = bin('needles', item.leaf ?? '#5b4a36'), detail = item.detail ?? 1;
         stick(base, up(height * 0.97), size * 0.04 + 0.03, 0.01);
-        const tiers = clamp(Math.round(height * 4.5 * detail), 8, 40);
+        const tiers = clamp(Math.round(height * 7 * detail), 10, 60);
         for (let t = 0; t < tiers; t++) {
             const k = (t + rnd() * 0.5) / tiers, y = height * (0.1 + k * 0.86), reach = radius * Math.pow(1 - k, 0.85) * (0.85 + rnd() * 0.3);
             const whorl = 5 + Math.floor(rnd() * 3), turn = rnd() * 6.3;
@@ -395,7 +395,7 @@ export function planting(night) {
                 const out = v(Math.cos(a), 0, Math.sin(a)), from = up(y);
                 const to = from.clone().addScaledVector(out, reach).addScaledVector(UP, -reach * 0.3);
                 stick(from, to, 0.012 + reach * 0.01, 0.004, 4);
-                const cards = Math.max(1, Math.round(reach * detail / 0.28));
+                const cards = Math.max(2, Math.round(reach * detail / 0.17));
                 for (let c = 0; c < cards; c++) {
                     const f = c / cards, at = from.clone().lerp(to, f * 0.85);
                     const grow = out.clone().addScaledVector(UP, -0.2 + rnd() * 0.3).applyAxisAngle(UP, (rnd() - 0.5) * 0.8).normalize();
@@ -403,7 +403,7 @@ export function planting(night) {
                     const normal = out.clone().multiplyScalar(0.6).addScaledVector(UP, 0.8).normalize();
                     const length = clamp(reach * 0.75, 0.25, 0.7) * (0.8 + rnd() * 0.4) / detail;
                     const shade = (p) => clamp(0.35 + 0.8 * (p.distanceTo(up(p.y - base.y)) / Math.max(radius * (1 - k), 0.2)), 0.3, 1.1) * (0.9 + 0.2 * k);
-                    card(green, at, grow, side, length, length * 0.7, normal, shade, cell(Math.floor(rnd() * 4), 2, 2));
+                    card(green, at, grow, side, length, length * 0.9, normal, shade, cell(Math.floor(rnd() * 4), 2, 2));
                 }
             }
         }
