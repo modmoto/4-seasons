@@ -10,7 +10,7 @@ Design, decisions and open points: [docs/design.md](docs/design.md). Running and
 - Few comments in code: only a short comment above a type or function whose name does not say enough, none inside
   function bodies unless the reason cannot be seen from the code.
 - Strict DDD + hexagonal: logic only in domain/application, UI replaceable, UI without its own logic.
-- Mobile first: check every UI change at 375px.
+- Desktop app (wide screen, at least tablet): check UI changes at desktop and tablet width only. Phones do not matter.
 - Record decisions and open work in the design doc (section "Offene Punkte").
 
 ## Architecture

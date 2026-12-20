@@ -29,7 +29,7 @@ dotnet test
 In Rider: use the shared run configs from `.run/`.
 
 `Auth:Open` (env `Auth__Open`, `AUTH_OPEN` in `deploy/*.env`) switches the sign-in off: every visitor shares the same
-gardens. On for the proof of concept.
+gardens. Off on Test and Prod; handy for local work.
 
 ```bash
 Auth__Open=true dotnet run --project src/FourSeasons.Adapters.Rest --launch-profile http

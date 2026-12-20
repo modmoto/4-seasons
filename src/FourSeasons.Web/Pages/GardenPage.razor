@@ -10,7 +10,7 @@
 <div class="garden-head">
     <a href="">‹ Gardens</a>
     <h1>@(_garden?.Name ?? "Garden")</h1>
-    <span class="muted" role="status">@_status</span>
+    <span class="muted small" role="status">@_status</span>
 </div>
 
 @if (_garden is null)
@@ -19,200 +19,220 @@
 }
 else
 {
-    <div class="toolbar">
-        <div class="segmented">
-            <button type="button" class="@Active(!_walk)" @onclick="@(() => SetWalkAsync(false))">Plan</button>
-            <button type="button" class="@Active(_walk)" @onclick="@(() => SetWalkAsync(true))">3D walk</button>
-        </div>
-        @if (_walk)
-        {
-            <button type="button" class="@Active(_night)" @onclick="ToggleNightAsync">Night</button>
-        }
-        else
-        {
-            <button type="button" class="secondary" disabled="@(_undo.Count == 0)" @onclick="UndoAsync">Undo</button>
-            <button type="button" class="@Active(_aerial)" @onclick="ToggleAerialAsync">Aerial</button>
-            <button type="button" class="secondary" @onclick="FitAsync">Fit</button>
-        }
-    </div>
-
-    <div class="months">
-        <button type="button" class="secondary" @onclick="@(() => SetMonthAsync((_month + 10) % 12 + 1))" aria-label="Previous month">‹</button>
-        <input type="range" min="1" max="12" value="@_month" aria-label="Month"
-               @oninput="@(e => SetMonthAsync(int.Parse((string)e.Value!, CultureInfo.InvariantCulture)))" />
-        <button type="button" class="secondary" @onclick="@(() => SetMonthAsync(_month % 12 + 1))" aria-label="Next month">›</button>
-        <strong>@MonthName(_month)</strong>
-    </div>
-
-    @if (!_walk)
-    {
-        <div class="categories" role="group" aria-label="Add">
-            <span>Add:</span>
-            @foreach (var category in new[] { "Ground", "Plants", "Objects" })
-            {
-                <button type="button" class="@Active(_category == category)" @onclick="@(() => ChooseCategoryAsync(category))">@category</button>
-            }
-        </div>
-    }
-
-    <div class="drawer" hidden="@(_walk || _category == "")">
-        @if (!_walk && _category == "Ground")
-        {
-            <div class="palette">
-                @foreach (var surface in Surface.All)
+    <div class="workspace @(_walk ? "walking" : "")">
+        <section class="stage">
+            <div class="toolbar">
+                <div class="segmented">
+                    <button type="button" class="@Active(!_walk)" @onclick="@(() => SetWalkAsync(false))">Plan</button>
+                    <button type="button" class="@Active(_walk)" @onclick="@(() => SetWalkAsync(true))">3D walk</button>
+                </div>
+                @if (_walk)
                 {
-                    <button type="button" class="@Picked(ItemKind.Surface, surface.Id)" @onclick="@(() => PickAsync(ItemKind.Surface, surface.Id))">
-                        <span class="dot" style="background:@surface.Color"></span>@surface.Name
-                    </button>
+                    <button type="button" class="@Active(_night)" @onclick="ToggleNightAsync">Night</button>
+                }
+                else
+                {
+                    <button type="button" class="secondary" disabled="@(_undo.Count == 0)" @onclick="UndoAsync">Undo</button>
+                    <button type="button" class="@Active(_aerial)" @onclick="ToggleAerialAsync">Aerial</button>
+                    <button type="button" class="secondary" @onclick="FitAsync">Fit</button>
                 }
             </div>
-        }
-        else if (!_walk && _category == "Plants")
-        {
-            <div class="palette-head">
-                <label><input type="checkbox" checked="@_asBed" @onchange="@(e => SetAsBedAsync((bool)e.Value!))" /> Fill an area (bed)</label>
-            </div>
-            @foreach (var group in Species.All.GroupBy(s => s.Shape))
+
+            @if (_message is not null)
             {
-                <div class="palette">
-                    <strong>@ShapeName(group.Key)</strong>
-                    @foreach (var species in group)
+                <p class="error" role="status">@_message</p>
+            }
+
+            <div class="canvas">
+                <div class="view" hidden="@_walk" @ref="_planHost"></div>
+                <div class="view walk" hidden="@(!_walk)" @ref="_walkHost"></div>
+                @if (_add is { } adding && !_walk)
+                {
+                    <div class="hint">
+                        <span>@(IsArea(adding) ? "Tap the corners, then the first one again." : "Tap the plan to place it.")</span>
+                        <button type="button" @onclick="StopAddAsync">Done</button>
+                    </div>
+                }
+            </div>
+
+            <div class="months">
+                <button type="button" class="secondary" @onclick="@(() => SetMonthAsync((_month + 10) % 12 + 1))" aria-label="Previous month">‹</button>
+                <input type="range" min="1" max="12" value="@_month" aria-label="Month"
+                       @oninput="@(e => SetMonthAsync(int.Parse((string)e.Value!, CultureInfo.InvariantCulture)))" />
+                <button type="button" class="secondary" @onclick="@(() => SetMonthAsync(_month % 12 + 1))" aria-label="Next month">›</button>
+                <strong>@MonthName(_month)</strong>
+            </div>
+        </section>
+
+        @if (!_walk)
+        {
+            <aside class="tools" aria-label="Tools">
+                <div class="tool-tabs" role="group">
+                    @foreach (var (category, label) in Tools)
                     {
-                        var kind = _asBed ? ItemKind.Bed : ItemKind.Plant;
-                        <button type="button" class="@Picked(kind, species.Id)" title="@species.Latin" @onclick="@(() => PickAsync(kind, species.Id))">
-                            <span class="dot" style="background:@(species.BloomMonths.Length > 0 ? species.BloomColor : species.LeafColor)"></span>@species.Name
+                        <button type="button" class="@(_category == category ? "on" : "")" aria-pressed="@(_category == category)"
+                                @onclick="@(() => ChooseCategoryAsync(category))">
+                            <span class="tool-icon @label.ToLowerInvariant()"></span>@label
                         </button>
                     }
                 </div>
-            }
-        }
-        else if (!_walk && _category == "Objects")
-        {
-            <div class="palette">
-                @foreach (var furnishing in Furnishing.All)
+                <div class="tool-body">
+                @if (Selected is { } item)
                 {
-                    <button type="button" class="@Picked(ItemKind.Object, furnishing.Id)" @onclick="@(() => PickAsync(ItemKind.Object, furnishing.Id))">
-                        <span class="dot" style="background:@furnishing.Color"></span>@furnishing.Name
-                    </button>
-                }
-                <button type="button" class="@Picked(ItemKind.Light, null)" @onclick="@(() => PickAsync(ItemKind.Light, null))">
-                    <span class="dot" style="background:#ffd27a"></span>Light
-                </button>
-            </div>
-        }
-    </div>
-
-    @if (_add is { } adding && !_walk)
-    {
-        <p class="hint">
-            @(IsArea(adding) ? "Tap the corners. Tap the first corner again to close." : "Tap the plan to place it.")
-            <button type="button" class="secondary" @onclick="StopAddAsync">Done</button>
-        </p>
-    }
-
-    @if (_message is not null)
-    {
-        <p class="error" role="status">@_message</p>
-    }
-
-    <div class="view" hidden="@_walk" @ref="_planHost"></div>
-    <div class="view walk" hidden="@(!_walk)" @ref="_walkHost"></div>
-
-    @if (!_walk)
-    {
-        <p class="muted small">Drag corners to move them. Double-click an edge for a new corner. Right-click (or hold) a corner to remove it.</p>
-    }
-
-    @if (Selected is { } item && !_walk)
-    {
-        <div class="panel">
-            <h2>@(item.Kind == ItemKind.Surface ? "Ground" : item.Kind.ToString())</h2>
-            <label>Name <input value="@item.Name" maxlength="100" @onchange="@(e => EditAsync(() => item.Name = (string)e.Value!))" /></label>
-            @if (item.Kind == ItemKind.Surface)
-            {
-                <label>Material
-                    <select value="@item.Type" @onchange="@(e => EditAsync(() => SetType(item, (string)e.Value!)))">
-                        @foreach (var surface in Surface.All)
+                    <div class="panel properties">
+                        <h2>@KindName(item.Kind)</h2>
+                        <label>Name <input value="@item.Name" maxlength="100" @onchange="@(e => EditAsync(() => item.Name = (string)e.Value!))" /></label>
+                        @if (item.Kind == ItemKind.Surface)
                         {
-                            <option value="@surface.Id">@surface.Name</option>
+                            <label>Material
+                                <select value="@item.Type" @onchange="@(e => EditAsync(() => SetType(item, (string)e.Value!)))">
+                                    @foreach (var surface in Surface.All)
+                                    {
+                                        <option value="@surface.Id">@surface.Name</option>
+                                    }
+                                </select>
+                            </label>
                         }
-                    </select>
-                </label>
-            }
-            @if (item.Kind == ItemKind.Object)
-            {
-                <label>Width (m) @Number(item.Size, 0.1, 15, v => item.Size = v)</label>
-                <label>Depth (m) @Number(item.Depth, 0.1, 15, v => item.Depth = v)</label>
-                <label>Rotation <input type="range" min="0" max="355" step="5" value="@item.Rotation"
-                    @onchange="@(e => EditAsync(() => item.Rotation = double.Parse((string)e.Value!, CultureInfo.InvariantCulture)))" />
-                    @item.Rotation°</label>
-                <label>Colour <input type="color" value="@(item.Color ?? Furnishing.Find(item.Type)?.Color)"
-                    @onchange="@(e => EditAsync(() => item.Color = (string)e.Value!))" /></label>
-            }
-            @if (item.Kind is ItemKind.Plant or ItemKind.Bed)
-            {
-                <label>Species @SpeciesPicker(item.SpeciesId, id => _ = EditAsync(() => SetSpecies(item, id)))</label>
-            }
-            @if (item.Kind == ItemKind.Plant)
-            {
-                <label>Diameter (m) @Number(item.Size, 0.1, 15, v => item.Size = v)</label>
-            }
-            @if (item.Kind is not (ItemKind.Bed or ItemKind.Surface))
-            {
-                <label>Height (m) @Number(item.Height, 0.1, 25, v => item.Height = v)</label>
-            }
-            @if (item.Kind is ItemKind.Plant or ItemKind.Bed && Species.Find(item.SpeciesId) is { } species)
-            {
-                <label>Bloom colour <input type="color" value="@(item.Color ?? species.BloomColor)"
-                    @onchange="@(e => EditAsync(() => item.Color = (string)e.Value!))" /></label>
-                <div class="bloom-months" role="group" aria-label="Bloom months">
+                        @if (item.Kind == ItemKind.Object)
+                        {
+                            <label>Width (m) @Number(item.Size, 0.1, 15, v => item.Size = v)</label>
+                            <label>Depth (m) @Number(item.Depth, 0.1, 15, v => item.Depth = v)</label>
+                            <label>Rotation <input type="range" min="0" max="355" step="5" value="@item.Rotation"
+                                @onchange="@(e => EditAsync(() => item.Rotation = double.Parse((string)e.Value!, CultureInfo.InvariantCulture)))" />
+                                @item.Rotation°</label>
+                            <label>Colour <input type="color" value="@(item.Color ?? Furnishing.Find(item.Type)?.Color)"
+                                @onchange="@(e => EditAsync(() => item.Color = (string)e.Value!))" /></label>
+                        }
+                        @if (item.Kind is ItemKind.Plant or ItemKind.Bed)
+                        {
+                            <label>Species @SpeciesPicker(item.SpeciesId, id => _ = EditAsync(() => SetSpecies(item, id)))</label>
+                        }
+                        @if (item.Kind == ItemKind.Plant)
+                        {
+                            <label>Diameter (m) @Number(item.Size, 0.1, 15, v => item.Size = v)</label>
+                        }
+                        @if (item.Kind is not (ItemKind.Bed or ItemKind.Surface))
+                        {
+                            <label>Height (m) @Number(item.Height, 0.1, 25, v => item.Height = v)</label>
+                        }
+                        @if (item.Kind is ItemKind.Plant or ItemKind.Bed && Species.Find(item.SpeciesId) is { } species)
+                        {
+                            <label>Bloom colour <input type="color" value="@(item.Color ?? species.BloomColor)"
+                                @onchange="@(e => EditAsync(() => item.Color = (string)e.Value!))" /></label>
+                            <div class="bloom-months" role="group" aria-label="Bloom months">
+                                @for (var m = 1; m <= 12; m++)
+                                {
+                                    var month = m;
+                                    <button type="button" class="@Active((item.BloomMonths ?? [.. species.BloomMonths]).Contains(month))"
+                                            @onclick="@(() => EditAsync(() => ToggleBloom(item, species, month)))">@MonthName(month)[..1]</button>
+                                }
+                            </div>
+                        }
+                        <div class="row">
+                            @if (item.IsSpot)
+                            {
+                                <button type="button" class="secondary" @onclick="DuplicateAsync">Duplicate</button>
+                            }
+                            <button type="button" class="danger" @onclick="RemoveAsync">Delete</button>
+                        </div>
+                    </div>
+                }
+
+                    @if (_category == "")
+                    {
+                        @if (Selected is null)
+                        {
+                            <p class="muted small">Tap something on the plan to change it. Drag corners to move them, double-click an edge for a new corner, right-click (or hold) a corner to remove it.</p>
+                        }
+                    }
+                    else if (_category == "Ground")
+                    {
+                        <div class="tiles">
+                            @foreach (var surface in Surface.All)
+                            {
+                                @Tile(ItemKind.Surface, surface.Id, surface.Name, $"background:{surface.Color}", "square")
+                            }
+                        </div>
+                    }
+                    else if (_category == "Plants")
+                    {
+                        <div class="segmented wide">
+                            <button type="button" class="@Active(!_asBed)" @onclick="@(() => SetAsBedAsync(false))">Single plant</button>
+                            <button type="button" class="@Active(_asBed)" @onclick="@(() => SetAsBedAsync(true))">Area (bed)</button>
+                        </div>
+                        @foreach (var group in Species.All.GroupBy(s => s.Shape))
+                        {
+                            <h3>@ShapeName(group.Key)</h3>
+                            <div class="tiles">
+                                @foreach (var species in group)
+                                {
+                                    var bloomColor = species.BloomMonths.Length > 0 ? species.BloomColor : species.LeafColor;
+                                    @Tile(_asBed ? ItemKind.Bed : ItemKind.Plant, species.Id, species.Name,
+                                        $"background:{bloomColor};border-color:{species.LeafColor}", "plant")
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="tiles">
+                            @foreach (var furnishing in Furnishing.All)
+                            {
+                                @Tile(ItemKind.Object, furnishing.Id, furnishing.Name, $"background:{furnishing.Color}",
+                                    furnishing.Round ? "round" : "square")
+                            }
+                            @Tile(ItemKind.Light, null, "Light", "background:#ffd27a", "round glow")
+                        </div>
+                    }
+                </div>
+                <details class="layers">
+                    <summary>Layers (@Layers.Count)</summary>
+                    <ul>
+                        @foreach (var layer in Layers)
+                        {
+                            <li @key="layer.Id">
+                                <button type="button" class="@(layer.Id == _selected ? "on" : "")" @onclick="@(() => Select(layer.Id))">
+                                    <span>@layer.Name</span><span class="muted small">@KindName(layer.Kind)</span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </details>
+            </aside>
+        }
+
+        <section class="season">
+            <div class="panel">
+                <h2>Blooming in @MonthName(_month)</h2>
+                @if (Blooming.Count == 0)
+                {
+                    <p class="muted">Nothing is in flower.</p>
+                }
+                else
+                {
+                    <ul class="chips">
+                        @foreach (var (species, color, count) in Blooming)
+                        {
+                            <li><span class="dot" style="background:@color"></span>@species.Name @(count > 1 ? $"×{count}" : "")</li>
+                        }
+                    </ul>
+                }
+                <div class="year" aria-label="Flowering species per month">
                     @for (var m = 1; m <= 12; m++)
                     {
                         var month = m;
-                        <button type="button" class="@Active((item.BloomMonths ?? [.. species.BloomMonths]).Contains(month))"
-                                @onclick="@(() => EditAsync(() => ToggleBloom(item, species, month)))">@MonthName(month)[..1]</button>
+                        var colors = Planted.Where(p => p.Species.In(month, p.Item.BloomMonths, p.Item.Color).Bloom is not null)
+                            .Select(p => p.Item.Color ?? p.Species.BloomColor).Distinct().Take(8).ToList();
+                        <button type="button" class="@(month == _month ? "current" : "")" @onclick="@(() => SetMonthAsync(month))">
+                            <span class="stack">@foreach (var color in colors) {<i style="background:@color"></i>}</span>
+                            @MonthName(month)[..1]
+                        </button>
                     }
                 </div>
-            }
-            <div class="row">
-                @if (item.IsSpot)
-                {
-                    <button type="button" class="secondary" @onclick="DuplicateAsync">Duplicate</button>
-                }
-                <button type="button" class="danger" @onclick="RemoveAsync">Delete</button>
             </div>
-        </div>
-    }
-
-    <div class="panel">
-        <h2>Blooming in @MonthName(_month)</h2>
-        @if (Blooming.Count == 0)
-        {
-            <p class="muted">Nothing is in flower.</p>
-        }
-        else
-        {
-            <ul class="chips">
-                @foreach (var (species, color, count) in Blooming)
-                {
-                    <li><span class="dot" style="background:@color"></span>@species.Name @(count > 1 ? $"×{count}" : "")</li>
-                }
-            </ul>
-        }
-        <div class="year" aria-label="Flowering species per month">
-            @for (var m = 1; m <= 12; m++)
-            {
-                var month = m;
-                var colors = Planted.Where(p => p.Species.In(month, p.Item.BloomMonths, p.Item.Color).Bloom is not null)
-                    .Select(p => p.Item.Color ?? p.Species.BloomColor).Distinct().Take(8).ToList();
-                <button type="button" class="@(month == _month ? "current" : "")" @onclick="@(() => SetMonthAsync(month))">
-                    <span class="stack">@foreach (var color in colors) {<i style="background:@color"></i>}</span>
-                    @MonthName(month)[..1]
-                </button>
-            }
-        </div>
+            <p class="muted small">Plot @_garden.SquareMetres.ToString("0") m² · Aerial photo and land registry © LGL, www.lgl-bw.de (dl-de/by-2-0) · Address search © OpenStreetMap contributors</p>
+        </section>
     </div>
-    <p class="muted small">Plot @_garden.SquareMetres.ToString("0") m² · Aerial photo and land registry © LGL, www.lgl-bw.de (dl-de/by-2-0) · Address search © OpenStreetMap contributors</p>
 }
 
 @code {
@@ -308,11 +328,26 @@ else
         if (_plan is not null) await CallJsAsync(async () => await _plan.InvokeVoidAsync("fit"));
     }
 
+    private static readonly (string Category, string Label)[] Tools =
+        [("", "Select"), ("Ground", "Ground"), ("Plants", "Plants"), ("Objects", "Objects")];
+
+    /// <summary>Everything the user can change, topmost first.</summary>
+    private List<Item> Layers => [.. _garden!.Items.Where(i => !i.IsSurrounding).Reverse()];
+
+    private static string KindName(ItemKind kind) => kind == ItemKind.Surface ? "Ground" : kind.ToString();
+
+    private RenderFragment Tile(ItemKind kind, string? type, string name, string style, string shape) =>
+        @<button type="button" class="tile @(_add == (kind, type) ? "on" : "")" aria-pressed="@(_add == (kind, type))"
+                 @onclick="@(() => PickAsync(kind, type))">
+            <span class="swatch @shape" style="@style"></span>@name
+        </button>;
+
     private static bool IsArea((ItemKind Kind, string? Type) add) => add.Kind is ItemKind.Surface or ItemKind.Bed;
 
     private Task ChooseCategoryAsync(string category)
     {
-        _category = _category == category ? "" : category;
+        _category = category;
+        _selected = null;
         return StopAddAsync();
     }
 
@@ -463,8 +498,6 @@ else
 
     private static string Active(bool on) => on ? "" : "secondary";
     private static string MonthName(int month) => CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month);
-
-    private string Picked(ItemKind kind, string? type) => Active(_add == (kind, type));
 
     private static string ShapeName(PlantShape shape) => shape switch
     {

@@ -42,11 +42,14 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Koordinaten: Meter ab einem Ursprung pro Garden, x = Ost, y = Nord.
 - Mit Login gehören Gärten einem User. Gartendaten liegen nur in der Datenbank, nie im Repo.
 - Sync-Prozess: aktualisiert monatlich Nachbargebäude und Straßen.
-- POC: Login ist aus (`AUTH_OPEN=true`). Alle Besucher teilen sich die Gärten.
+- Login ist an. Jeder User sieht nur die eigenen Gärten und kann mehrere anlegen. `AUTH_OPEN=true` schaltet ihn ab (nur lokal nutzen).
+- Oberfläche: grünes Garten-Design. Plan mit Tool-Fenster rechts (Tools, Palette, Properties, Layers).
+- Zielgerät ist der Desktop, höchstens ein Tablet. Das Handy ist egal.
 
 ## Offene Punkte
 
-- Vor echtem Betrieb: `AUTH_OPEN` auf `false` setzen.
+- Gärten mit anderen Usern teilen.
+- Adress-Autocomplete (zurückgestellt).
 - Gelände (DGM1) und echte Gebäudehöhen (LoD2) fehlen. 3D ist flach, Höhen sind Schätzwerte.
 - Eigene Species anlegen.
 - Fotos pro Pflanze.
