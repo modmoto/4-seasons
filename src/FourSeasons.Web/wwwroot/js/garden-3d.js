@@ -1,0 +1,334 @@
+import * as THREE from '../lib/three/three.module.js';
+
+const EYE = 1.7;
+const material = (color, options = {}) => new THREE.MeshLambertMaterial({ color, ...options });
+// same picture on every redraw
+const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const seedOf = id => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1;
+// world: x east, y up, z south
+const at = (x, north, up = 0) => new THREE.Vector3(x, up, -north);
+
+const shared = {
+    cylinder: new THREE.CylinderGeometry(0.7, 1, 1, 7).translate(0, 0.5, 0),
+    cone: new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0),
+    ball: new THREE.IcosahedronGeometry(1, 1),
+    dot: new THREE.IcosahedronGeometry(1, 0)
+};
+
+function mesh(parent, geometry, mat, position, scale) {
+    const m = new THREE.Mesh(geometry, mat);
+    m.position.copy(position);
+    if (scale) m.scale.copy(scale);
+    parent.add(m);
+    return m;
+}
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
+
+function area(parent, points, height, mat, lift = 0) {
+    const shape = new THREE.Shape(points.map(p => new THREE.Vector2(p.x, p.y)));
+    const geometry = height > 0
+        ? new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false })
+        : new THREE.ShapeGeometry(shape);
+    geometry.rotateX(-Math.PI / 2);
+    return mesh(parent, geometry, mat, v(0, lift, 0));
+}
+
+// gable roof over the rectangle that follows the longest wall
+function roof(parent, points, height, mat) {
+    let best = 0, ux = 1, uy = 0;
+    points.forEach((a, i) => {
+        const b = points[(i + 1) % points.length], l = Math.hypot(b.x - a.x, b.y - a.y);
+        if (l > best) [best, ux, uy] = [l, (b.x - a.x) / l, (b.y - a.y) / l];
+    });
+    const along = points.map(p => p.x * ux + p.y * uy), across = points.map(p => p.y * ux - p.x * uy);
+    const [a0, a1, c0, c1] = [Math.min(...along), Math.max(...along), Math.min(...across), Math.max(...across)];
+    const mid = (c0 + c1) / 2, rise = (c1 - c0) * 0.35;
+    const p = (a, c, up) => at(a * ux - c * uy, a * uy + c * ux, up);
+    const [A, B, C, D] = [p(a0, c0, height), p(a1, c0, height), p(a1, c1, height), p(a0, c1, height)];
+    const R = p(a0, mid, height + rise), S = p(a1, mid, height + rise);
+    const geometry = new THREE.BufferGeometry().setFromPoints([A, B, S, A, S, R, C, D, R, C, R, S, D, A, R, B, C, S]);
+    geometry.computeVertexNormals();
+    mesh(parent, geometry, mat, v(0, 0, 0));
+}
+
+function windows(parent, points, height, night) {
+    const mat = night ? new THREE.MeshBasicMaterial({ color: '#ffd98a' }) : material('#9fc3d9');
+    points.forEach((a, i) => {
+        const b = points[(i + 1) % points.length], length = Math.hypot(b.x - a.x, b.y - a.y);
+        for (let s = 1.5; s < length - 1; s += 2.8)
+            for (let floor = 1.4; floor < height - 0.6; floor += 2.6) {
+                const w = mesh(parent, new THREE.BoxGeometry(1, 1.1, 0.08), mat,
+                    at(a.x + (b.x - a.x) * s / length, a.y + (b.y - a.y) * s / length, floor));
+                w.rotation.y = Math.atan2(b.y - a.y, b.x - a.x);
+            }
+    });
+}
+
+function flowers(parent, color, count, rnd, centre, radius, flat, size) {
+    const dots = new THREE.InstancedMesh(shared.dot, material(color, { emissive: color, emissiveIntensity: 0.15 }), count);
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < count; i++) {
+        // on the surface of a ball, squashed as needed
+        const u = rnd() * 2 - 1, t = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+        m.makeScale(size, size, size).setPosition(centre.x + radius * r * Math.cos(t),
+            centre.y + Math.abs(u) * radius * flat, centre.z + radius * r * Math.sin(t));
+        dots.setMatrixAt(i, m);
+    }
+    parent.add(dots);
+}
+
+function plant(parent, item, x, north, size, height) {
+    if (item.hidden) return;
+    const rnd = random(seedOf(item.id) + Math.round(x * 100) + Math.round(north * 37));
+    const r = size / 2, base = at(x, north), leaf = item.leaf && material(item.leaf, { flatShading: true });
+    const wood = material('#6b4f36');
+    const up = h => v(base.x, h, base.z);
+    const twigs = (from, length, count) => {
+        for (let i = 0; i < count; i++) {
+            const twig = mesh(parent, shared.cylinder, wood, up(from), v(length * 0.03, length * (0.7 + rnd() * 0.5), length * 0.03));
+            twig.rotation.set((rnd() - 0.5) * 1.6, 0, (rnd() - 0.5) * 1.6);
+        }
+    };
+    const blobs = (centre, radius, squash) => {
+        for (let i = 0; i < 5; i++) {
+            const s = radius * (0.55 + rnd() * 0.2);
+            mesh(parent, shared.ball, leaf, v(centre.x + (rnd() - 0.5) * radius, centre.y + (rnd() - 0.5) * radius * squash,
+                centre.z + (rnd() - 0.5) * radius), v(s, s * squash, s));
+        }
+    };
+    const bloom = (centre, radius, flat, count, dot) => {
+        if (item.bloom) flowers(parent, item.bloom, count, rnd, centre, radius, flat, dot);
+    };
+
+    switch (item.shape) {
+        case 'Tree': {
+            const crown = up(height - r);
+            mesh(parent, shared.cylinder, wood, base, v(size * 0.05, Math.max(height - r, 0.5), size * 0.05));
+            if (leaf) blobs(crown, r, 0.85); else twigs(height - r * 1.6, r * 1.2, 14);
+            bloom(v(crown.x, crown.y - r * 0.2, crown.z), r * 0.95, 1, 160, 0.07);
+            break;
+        }
+        case 'Conifer':
+            mesh(parent, shared.cylinder, wood, base, v(size * 0.05, height * 0.2, size * 0.05));
+            for (let i = 0; i < 3; i++)
+                mesh(parent, shared.cone, leaf ?? wood, up(height * (0.12 + i * 0.24)), v(r * (1 - i * 0.22), height * 0.45, r * (1 - i * 0.22)));
+            bloom(up(height * 0.3), r * 0.8, 1, 40, 0.05);
+            break;
+        case 'Shrub':
+            if (leaf) blobs(up(height * 0.5), Math.min(r, height * 0.7), height / size);
+            else twigs(0, height, 12);
+            bloom(up(height * 0.45), r * 0.9, height / size, 70, Math.min(0.08, size * 0.07));
+            break;
+        case 'Climber':
+            mesh(parent, shared.cylinder, wood, base, v(0.04, height, 0.04));
+            for (let i = 1; i <= 4; i++) {
+                const centre = up(height * i / 4.4);
+                if (leaf) blobs(centre, r * 0.6, 1);
+                bloom(centre, r * 0.7, 0.8, 18, 0.05);
+            }
+            break;
+        case 'Grass':
+            for (let i = 0; i < 24; i++) {
+                const blade = mesh(parent, shared.cone, material(item.leaf ?? '#c4a969'), base,
+                    v(0.025, height * (0.6 + rnd() * 0.4), 0.025));
+                blade.rotation.set((rnd() - 0.5) * r * 1.4, 0, (rnd() - 0.5) * r * 1.4);
+            }
+            bloom(up(height * 0.8), r * 0.7, 0.4, 14, 0.04);
+            break;
+        default: { // perennials and bulbs
+            const green = material(item.leaf ?? '#8a7a55');
+            for (let i = 0; i < 9; i++) {
+                const tuft = mesh(parent, shared.cone, green, base, v(r * 0.18, height * (0.45 + rnd() * 0.35), r * 0.18));
+                tuft.rotation.set((rnd() - 0.5) * 1.1, 0, (rnd() - 0.5) * 1.1);
+            }
+            bloom(up(height * 0.75), r * 0.8, 0.35, 22, item.shape === 'Bulb' ? 0.05 : 0.045);
+        }
+    }
+}
+
+function bed(parent, item) {
+    area(parent, item.points, 0.06, material('#6d5139'), 0);
+    if (!item.shape) return;
+    const xs = item.points.map(p => p.x), ys = item.points.map(p => p.y);
+    const spread = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+    const step = Math.max(0.55, Math.sqrt(spread / 80)), rnd = random(seedOf(item.id));
+    const inside = (x, y) => item.points.reduce((c, a, i) => {
+        const b = item.points[(i + 1) % item.points.length];
+        return (a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ? !c : c;
+    }, false);
+    for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step)
+        for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step) {
+            const px = x + (rnd() - 0.5) * step * 0.4, py = y + (rnd() - 0.5) * step * 0.4;
+            if (inside(px, py)) plant(parent, item, px, py, step, Math.min(item.height || 0.45, 0.6));
+        }
+}
+
+function build(scene) {
+    const world = new THREE.Group();
+    const night = scene.night;
+    const winter = scene.month <= 2 || scene.month === 12;
+    const ground = mesh(world, new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), material('#8a9470'), v(0, -0.03, 0));
+    ground.name = 'ground';
+    area(world, scene.boundary, 0, material(winter ? '#8f9c6a' : scene.month >= 10 ? '#8c9c58' : '#79a851'), 0);
+
+    scene.boundary.forEach((a, i) => {
+        const b = scene.boundary[(i + 1) % scene.boundary.length], length = Math.hypot(b.x - a.x, b.y - a.y);
+        const rail = mesh(world, new THREE.BoxGeometry(length, 0.08, 0.05), material('#8b7355'),
+            at((a.x + b.x) / 2, (a.y + b.y) / 2, 0.8));
+        rail.rotation.y = Math.atan2(b.y - a.y, b.x - a.x);
+        for (let s = 0; s < length; s += 2)
+            mesh(world, new THREE.BoxGeometry(0.08, 0.9, 0.08), material('#8b7355'),
+                at(a.x + (b.x - a.x) * s / length, a.y + (b.y - a.y) * s / length, 0.45));
+    });
+
+    const houses = { House: ['#e8ddc8', '#8a4b3b'], NeighbourBuilding: ['#d8d3ca', '#6f6a66'], Garage: ['#b9bec4', '#777d84'], Building: ['#a9825c', '#5e4a38'] };
+    let lamps = 0;
+    for (const item of scene.items) {
+        if (item.kind === 'Street') area(world, item.points, 0, material('#5d6066'), 0.01);
+        else if (item.kind === 'Path') area(world, item.points, 0, material('#b7ab98'), 0.02);
+        else if (item.kind === 'Bed') bed(world, item);
+        else if (item.kind === 'Plant') plant(world, item, item.points[0].x, item.points[0].y, item.size, item.height);
+        else if (item.kind === 'Light') {
+            const [p] = item.points;
+            mesh(world, shared.cylinder, material('#333333'), at(p.x, p.y), v(0.03, item.height, 0.03));
+            mesh(world, shared.ball, night ? new THREE.MeshBasicMaterial({ color: item.bloom }) : material('#eeeeee'),
+                at(p.x, p.y, item.height), v(0.09, 0.09, 0.09));
+            // every light source costs shader time
+            if (night && lamps++ < 24) {
+                const light = new THREE.PointLight(item.bloom, 3 + item.height * 3, 9, 1.6);
+                light.position.copy(at(p.x, p.y, item.height + 0.05));
+                world.add(light);
+            }
+        } else {
+            const [wall, top] = houses[item.kind];
+            const height = item.height || 3;
+            area(world, item.points, height, material(wall));
+            if (item.kind === 'Garage') area(world, item.points, 0.15, material(top), height);
+            else roof(world, item.points, height, material(top, { side: THREE.DoubleSide }));
+            if (item.kind === 'House' || item.kind === 'NeighbourBuilding') windows(world, item.points, height, night);
+        }
+    }
+    return world;
+}
+
+// First person walk: WASD or arrow keys and dragging; buttons on touch screens.
+export function create(host) {
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    host.replaceChildren(renderer.domElement);
+    renderer.domElement.tabIndex = 0;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 400);
+    camera.rotation.order = 'YXZ';
+    const sky = new THREE.HemisphereLight('#ffffff', '#556644', 1.6);
+    const sun = new THREE.DirectionalLight('#fff2dd', 1.8);
+    scene.add(sky, sun);
+
+    let world, yaw = 0, pitch = -0.05, placed = false, running = false, frame, last = 0, drag;
+    const pressed = new Set();
+    const keys = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight' };
+
+    const pad = document.createElement('div');
+    pad.className = 'pad';
+    for (const [action, label] of [['turnLeft', '⟲'], ['forward', '▲'], ['turnRight', '⟳'], ['left', '◀'], ['back', '▼'], ['right', '▶']]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.setAttribute('aria-label', action);
+        button.addEventListener('pointerdown', e => { e.preventDefault(); button.setPointerCapture(e.pointerId); pressed.add(action); });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+            button.addEventListener(type, () => pressed.delete(action));
+        pad.appendChild(button);
+    }
+    host.appendChild(pad);
+
+    const canvas = renderer.domElement;
+    canvas.addEventListener('keydown', e => { if (keys[e.code]) { e.preventDefault(); pressed.add(keys[e.code]); } });
+    canvas.addEventListener('keyup', e => pressed.delete(keys[e.code]));
+    canvas.addEventListener('blur', () => pressed.clear());
+    canvas.addEventListener('pointerdown', e => { drag = e; canvas.setPointerCapture(e.pointerId); canvas.focus({ preventScroll: true }); });
+    canvas.addEventListener('pointermove', e => {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        yaw += (e.clientX - drag.clientX) * 0.005;
+        pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - drag.clientY) * 0.004));
+        drag = e;
+    });
+    for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => drag = null);
+
+    function tick(time) {
+        if (!running) return;
+        frame = requestAnimationFrame(tick);
+        const step = Math.min((time - last) / 1000, 0.1);
+        last = time;
+        const speed = 3 * step;
+        if (pressed.has('turnLeft')) yaw += 1.8 * step;
+        if (pressed.has('turnRight')) yaw -= 1.8 * step;
+        const ahead = (pressed.has('forward') ? 1 : 0) - (pressed.has('back') ? 1 : 0);
+        const side = (pressed.has('right') ? 1 : 0) - (pressed.has('left') ? 1 : 0);
+        camera.position.x += (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * speed;
+        camera.position.z += (-Math.cos(yaw) * ahead - Math.sin(yaw) * side) * speed;
+        camera.rotation.set(pitch, yaw, 0);
+
+        const width = host.clientWidth, height = host.clientHeight;
+        if (width && height && (canvas.width !== Math.floor(width * renderer.getPixelRatio()) || camera.aspect !== width / height)) {
+            renderer.setSize(width, height);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+        }
+        renderer.render(scene, camera);
+    }
+
+    // stand at the street side of the plot and look into the garden
+    function placeCamera(data) {
+        const ring = data.boundary;
+        const centre = ring.reduce((c, p) => ({ x: c.x + p.x / ring.length, y: c.y + p.y / ring.length }), { x: 0, y: 0 });
+        const streets = data.items.filter(i => i.kind === 'Street').flatMap(i => i.points);
+        const distance = p => Math.min(...streets.map(s => Math.hypot(s.x - p.x, s.y - p.y)), 1e9);
+        const corner = [...ring].sort((a, b) => distance(a) - distance(b))[0];
+        const start = { x: corner.x + (centre.x - corner.x) * 0.15, y: corner.y + (centre.y - corner.y) * 0.15 };
+        camera.position.copy(at(start.x, start.y, EYE));
+        yaw = Math.atan2(-(centre.x - start.x), centre.y - start.y);
+        placed = true;
+    }
+
+    function dispose(group) {
+        group.traverse(o => {
+            if (!o.isMesh) return;
+            if (!Object.values(shared).includes(o.geometry)) o.geometry.dispose();
+            o.material.dispose();
+            if (o.isInstancedMesh) o.dispose();
+        });
+        scene.remove(group);
+    }
+
+    return {
+        render(data) {
+            if (world) dispose(world);
+            world = build(data);
+            scene.add(world);
+            const winter = data.month <= 2 || data.month >= 11;
+            scene.background = new THREE.Color(data.night ? '#0b1026' : winter ? '#c6d0da' : '#a9d4f5');
+            sky.intensity = data.night ? 0.22 : 1.6;
+            sun.intensity = data.night ? 0.12 : winter ? 1.2 : 1.9;
+            sun.color.set(data.night ? '#8fa6ff' : '#fff2dd');
+            // higher in summer, from the south
+            sun.position.set(20, 15 + 30 * Math.max(0, Math.cos((data.month - 6) * Math.PI / 6)), 30);
+            if (!placed) placeCamera(data);
+        },
+        run(on) {
+            cancelAnimationFrame(frame);
+            running = on;
+            pressed.clear();
+            if (!on) return;
+            last = performance.now();
+            frame = requestAnimationFrame(tick);
+        },
+        dispose() {
+            running = false;
+            cancelAnimationFrame(frame);
+            if (world) dispose(world);
+            renderer.dispose();
+        }
+    };
+}

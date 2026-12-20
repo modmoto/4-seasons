@@ -1,0 +1,36 @@
+<Solution>
+  <Folder Name="/Solution Files/">
+    <File Path=".dockerignore" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="azure-pipelines.yml" />
+    <File Path="CLAUDE.md" />
+    <File Path="docker-compose.yml" />
+    <File Path="docker-entrypoint.sh" />
+    <File Path="Dockerfile" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Solution Files/Build/">
+    <File Path="build/build-stage.yml" />
+  </Folder>
+  <Folder Name="/Solution Files/Deploy/">
+    <File Path="deploy/deploy-stage.yml" />
+    <File Path="deploy/prod.env" />
+    <File Path="deploy/test.env" />
+  </Folder>
+  <Folder Name="/Solution Files/Docs/">
+    <File Path="docs/design.md" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FourSeasons.Application.Tests/FourSeasons.Application.Tests.csproj" />
+    <Project Path="tests/FourSeasons.Domain.Tests/FourSeasons.Domain.Tests.csproj" />
+  </Folder>
+  <Project Path="src/FourSeasons.Adapters.Geodata/FourSeasons.Adapters.Geodata.csproj" />
+  <Project Path="src/FourSeasons.Adapters.Mongo/FourSeasons.Adapters.Mongo.csproj" />
+  <Project Path="src/FourSeasons.Adapters.Rest/FourSeasons.Adapters.Rest.csproj" />
+  <Project Path="src/FourSeasons.Adapters.Sync/FourSeasons.Adapters.Sync.csproj" />
+  <Project Path="src/FourSeasons.Application/FourSeasons.Application.csproj" />
+  <Project Path="src/FourSeasons.Contracts/FourSeasons.Contracts.csproj" />
+  <Project Path="src/FourSeasons.Domain/FourSeasons.Domain.csproj" />
+  <Project Path="src/FourSeasons.Web/FourSeasons.Web.csproj" />
+</Solution>

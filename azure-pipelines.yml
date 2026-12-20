@@ -1,0 +1,22 @@
+name: $(Build.BuildID)
+
+stages:
+  - template: build/build-stage.yml
+
+  - template: deploy/deploy-stage.yml
+    parameters:
+      name: Test
+      environment: four-seasons-test
+      envFile: test.env
+      groups:
+        - four-seasons-test
+      condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
+
+  - template: deploy/deploy-stage.yml
+    parameters:
+      name: Prod
+      environment: four-seasons-prod
+      envFile: prod.env
+      groups:
+        - four-seasons-prod
+      condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))

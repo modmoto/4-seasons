@@ -1,0 +1,44 @@
+using Hangfire;
+using FourSeasons.Adapters.Geodata;
+using FourSeasons.Adapters.Mongo;
+using FourSeasons.Application;
+using FourSeasons.Application.UseCases;
+
+// Separate process: pulls external data into our database with Hangfire. The API only enqueues.
+var builder = WebApplication.CreateBuilder(args);
+
+var mongo = builder.Configuration.GetSection("Mongo").Get<MongoOptions>() ?? new MongoOptions();
+builder.Services
+    .AddApplication()
+    .AddSync()
+    .AddGeodata()
+    .AddMongo(mongo)
+    .AddMongoSyncQueue(mongo);
+
+builder.Services.AddHangfire((sp, c) => c.UseStorage(sp.GetRequiredService<JobStorage>()));
+// one worker: requests to external systems stay sequential
+builder.Services.AddHangfireServer(o => o.WorkerCount = 1);
+
+var app = builder.Build();
+await app.Services.EnsureMongoIndexesAsync();
+
+// on the first of each month at 04:00 UTC
+app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<RefreshSurroundings>("refresh-surroundings",
+    s => s.ExecuteAsync(CancellationToken.None), Cron.Monthly(1, 4));
+
+// Dashboard: local requests only (Hangfire default)
+app.MapHangfireDashboard("/hangfire");
+
+app.MapGet("/", () => Results.Text("""
+    FourSeasons Sync
+    POST /sync       – refresh the surroundings now
+    GET  /hangfire   – jobs
+    """));
+
+app.MapPost("/sync", (RequestSurroundingsRefresh request) =>
+{
+    request.Execute();
+    return Results.Accepted();
+});
+
+app.Run();

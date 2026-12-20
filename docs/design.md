@@ -1,0 +1,49 @@
+# 4 Seasons – Design
+
+Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
+
+## Begriffe
+
+| Begriff (UI/Code) | Bedeutung |
+|---|---|
+| Garden | ein Grundstück mit allen Objekten |
+| Boundary / Plot | die Grundstücksgrenze |
+| Item | ein Objekt: House, Building, Garage, Path, Bed, Plant, Light, NeighbourBuilding, Street |
+| Species | Pflanzenart mit Blütemonaten |
+
+## Funktionen
+
+- Gib eine Adresse ein. Die App legt Grundstück, Gebäude, Nachbarn und Straßen an.
+- Ziehe Ecken. Doppelklick auf eine Kante erzeugt eine Ecke. Rechtsklick (oder langes Drücken) entfernt sie.
+- Setze Plants und Lights. Zeichne Beds, Paths und Buildings.
+- Schalte durch die Monate. Die Jahresleiste zeigt Lücken ohne Blüte.
+- Laufe in 3D durch den Garten, bei Tag und Nacht.
+
+## Datenquellen (ohne KI)
+
+| Zweck | Quelle | Lizenz |
+|---|---|---|
+| Adresse → Koordinate | Nominatim | ODbL |
+| Flurstück, Gebäude, Straßen | LGL BW, ALKIS (WFS) | dl-de/by-2-0 |
+| Luftbild | LGL BW, DOP20 (WMS) | dl-de/by-2-0 |
+
+- Die Daten decken nur Baden-Württemberg ab. Außerhalb startet der Garten als Rechteck.
+- Nutze keine Google-Maps-Screenshots. Google verbietet das Nachzeichnen.
+
+## Technik
+
+- ASP.NET + Blazor WebAssembly, hexagonal, MongoDB, Login über IdentityServer.
+- `Domain`: Geometrie, Garden, Species, Monatsbild.
+- 2D: SVG (`wwwroot/js/garden-plan.js`). 3D: Three.js (`wwwroot/js/garden-3d.js`, Bibliothek in `wwwroot/lib/three`).
+- .NET hält das Modell. JavaScript zeichnet und meldet Änderungen.
+- Koordinaten: Meter ab einem Ursprung pro Garden, x = Ost, y = Nord.
+- Gärten gehören einem User. Gartendaten liegen nur in der Datenbank, nie im Repo.
+- Sync-Prozess: aktualisiert monatlich Nachbargebäude und Straßen.
+- Lokal ohne Login: `Auth__DevUser=dev` (wirkt nur in Development).
+
+## Offene Punkte
+
+- Gelände (DGM1) und echte Gebäudehöhen (LoD2) fehlen. 3D ist flach, Höhen sind Schätzwerte.
+- Eigene Species anlegen.
+- Fotos pro Pflanze.
+- Platzhalter-Icons ersetzen.

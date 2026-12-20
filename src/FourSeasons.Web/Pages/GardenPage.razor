@@ -1,0 +1,424 @@
+@page "/garden/{Id:guid}"
+@inject Api Api
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+@using System.Globalization
+@using System.Text.Json
+
+<PageTitle>FourSeasons – Plan</PageTitle>
+
+<div class="garden-head">
+    <a href="">‹ Gardens</a>
+    <h1>@(_garden?.Name ?? "Garden")</h1>
+    <span class="muted" role="status">@_status</span>
+</div>
+
+@if (_garden is null)
+{
+    <p class="muted">@(_message ?? "Loading …")</p>
+}
+else
+{
+    <div class="toolbar">
+        <div class="segmented">
+            <button type="button" class="@Active(!_walk)" @onclick="@(() => SetWalkAsync(false))">Plan</button>
+            <button type="button" class="@Active(_walk)" @onclick="@(() => SetWalkAsync(true))">3D walk</button>
+        </div>
+        @if (_walk)
+        {
+            <button type="button" class="@Active(_night)" @onclick="ToggleNightAsync">Night</button>
+        }
+        else
+        {
+            <select value="@_add" @onchange="StartAddAsync" aria-label="Add">
+                <option value="">Add …</option>
+                <option value="Plant">Plant</option>
+                <option value="Bed">Bed</option>
+                <option value="Path">Path or terrace</option>
+                <option value="Light">Light</option>
+                <option value="Building">Shed or building</option>
+            </select>
+            <button type="button" class="secondary" disabled="@(_undo.Count == 0)" @onclick="UndoAsync">Undo</button>
+            <button type="button" class="@Active(_aerial)" @onclick="ToggleAerialAsync">Aerial</button>
+            <button type="button" class="secondary" @onclick="FitAsync">Fit</button>
+        }
+    </div>
+
+    <div class="months">
+        <button type="button" class="secondary" @onclick="@(() => SetMonthAsync((_month + 10) % 12 + 1))" aria-label="Previous month">‹</button>
+        <input type="range" min="1" max="12" value="@_month" aria-label="Month"
+               @oninput="@(e => SetMonthAsync(int.Parse((string)e.Value!, CultureInfo.InvariantCulture)))" />
+        <button type="button" class="secondary" @onclick="@(() => SetMonthAsync(_month % 12 + 1))" aria-label="Next month">›</button>
+        <strong>@MonthName(_month)</strong>
+    </div>
+
+    @if (_add == "Plant")
+    {
+        <p class="hint">Tap the plan to set: @SpeciesPicker(_species, id => _species = id)
+            <button type="button" class="secondary" @onclick="StopAddAsync">Done</button></p>
+    }
+    else if (_add == "Light")
+    {
+        <p class="hint">Tap the plan to set lights. <button type="button" class="secondary" @onclick="StopAddAsync">Done</button></p>
+    }
+    else if (_add != "")
+    {
+        <p class="hint">Tap the corners. Tap the first corner again (or double-click) to close.
+            <button type="button" class="secondary" @onclick="StopAddAsync">Cancel</button></p>
+    }
+
+    @if (_message is not null)
+    {
+        <p class="error" role="status">@_message</p>
+    }
+
+    <div class="view" hidden="@_walk" @ref="_planHost"></div>
+    <div class="view walk" hidden="@(!_walk)" @ref="_walkHost"></div>
+
+    @if (!_walk)
+    {
+        <p class="muted small">Drag corners to move them. Double-click an edge for a new corner. Right-click (or hold) a corner to remove it.</p>
+    }
+
+    @if (Selected is { } item && !_walk)
+    {
+        <div class="panel">
+            <h2>@KindName(item.Kind)</h2>
+            <label>Name <input value="@item.Name" maxlength="100" @onchange="@(e => EditAsync(() => item.Name = (string)e.Value!))" /></label>
+            @if (item.Kind is ItemKind.Plant or ItemKind.Bed)
+            {
+                <label>Species @SpeciesPicker(item.SpeciesId, id => _ = EditAsync(() => SetSpecies(item, id)))</label>
+            }
+            @if (item.Kind == ItemKind.Plant)
+            {
+                <label>Diameter (m) @Number(item.Size, 0.1, 15, v => item.Size = v)</label>
+            }
+            @if (item.Kind is not (ItemKind.Bed or ItemKind.Path))
+            {
+                <label>Height (m) @Number(item.Height, 0.1, 25, v => item.Height = v)</label>
+            }
+            @if (item.Kind is ItemKind.Plant or ItemKind.Bed && Species.Find(item.SpeciesId) is { } species)
+            {
+                <label>Bloom colour <input type="color" value="@(item.Color ?? species.BloomColor)"
+                    @onchange="@(e => EditAsync(() => item.Color = (string)e.Value!))" /></label>
+                <div class="bloom-months" role="group" aria-label="Bloom months">
+                    @for (var m = 1; m <= 12; m++)
+                    {
+                        var month = m;
+                        <button type="button" class="@Active((item.BloomMonths ?? [.. species.BloomMonths]).Contains(month))"
+                                @onclick="@(() => EditAsync(() => ToggleBloom(item, species, month)))">@MonthName(month)[..1]</button>
+                    }
+                </div>
+            }
+            <div class="row">
+                @if (item.IsSpot)
+                {
+                    <button type="button" class="secondary" @onclick="DuplicateAsync">Duplicate</button>
+                }
+                <button type="button" class="danger" @onclick="RemoveAsync">Delete</button>
+            </div>
+        </div>
+    }
+
+    <div class="panel">
+        <h2>Blooming in @MonthName(_month)</h2>
+        @if (Blooming.Count == 0)
+        {
+            <p class="muted">Nothing is in flower.</p>
+        }
+        else
+        {
+            <ul class="chips">
+                @foreach (var (species, color, count) in Blooming)
+                {
+                    <li><span class="dot" style="background:@color"></span>@species.Name @(count > 1 ? $"×{count}" : "")</li>
+                }
+            </ul>
+        }
+        <div class="year" aria-label="Flowering species per month">
+            @for (var m = 1; m <= 12; m++)
+            {
+                var month = m;
+                var colors = Planted.Where(p => p.Species.In(month, p.Item.BloomMonths, p.Item.Color).Bloom is not null)
+                    .Select(p => p.Item.Color ?? p.Species.BloomColor).Distinct().Take(8).ToList();
+                <button type="button" class="@(month == _month ? "current" : "")" @onclick="@(() => SetMonthAsync(month))">
+                    <span class="stack">@foreach (var color in colors) {<i style="background:@color"></i>}</span>
+                    @MonthName(month)[..1]
+                </button>
+            }
+        </div>
+    </div>
+    <p class="muted small">Plot @_garden.SquareMetres.ToString("0") m² · Aerial photo and land registry © LGL, www.lgl-bw.de (dl-de/by-2-0) · Address search © OpenStreetMap contributors</p>
+}
+
+@code {
+#pragma warning disable BL0016 // every interop call runs inside CallJsAsync or a try block
+    [Parameter] public Guid Id { get; set; }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private Garden? _garden;
+    private ElementReference _planHost;
+    private ElementReference _walkHost;
+    private IJSObjectReference? _planModule, _plan, _walkModule, _walkView;
+    private DotNetObjectReference<GardenPage>? _self;
+    private readonly Stack<string> _undo = new();
+    private CancellationTokenSource? _saving;
+    private bool _unsaved;
+    private Guid? _selected;
+    private string _add = "";
+    private string _species = "tulip";
+    private int _month = DateTime.Now.Month;
+    private bool _walk, _night, _aerial = true, _drawn;
+    private string? _status, _message;
+
+    private Item? Selected => _garden?.Items.FirstOrDefault(i => i.Id == _selected);
+
+    private IEnumerable<(Item Item, Species Species)> Planted => _garden!.Items
+        .Where(i => i.Kind is ItemKind.Plant or ItemKind.Bed)
+        .Select(i => (i, Species.Find(i.SpeciesId)!)).Where(p => p.Item2 is not null);
+
+    private List<(Species Species, string Color, int Count)> Blooming => [.. Planted
+        .Select(p => (p.Species, Color: p.Species.In(_month, p.Item.BloomMonths, p.Item.Color).Bloom))
+        .Where(p => p.Color is not null)
+        .GroupBy(p => p).Select(g => (g.Key.Species, g.Key.Color!, g.Count()))
+        .OrderBy(g => g.Species.Name)];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _garden = await Api.GardenAsync(Id); }
+        catch (HttpRequestException) { _message = "The garden could not be loaded – check your connection and sign-in."; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_garden is null || _drawn) return;
+        _drawn = true;
+        _self = DotNetObjectReference.Create(this);
+        await CallJsAsync(async () =>
+        {
+            _planModule = await Js.InvokeAsync<IJSObjectReference>("import", "./js/garden-plan.js");
+            _plan = await _planModule.InvokeAsync<IJSObjectReference>("create", _planHost, _self);
+            await DrawAsync();
+        });
+    }
+
+    private async Task DrawAsync()
+    {
+        var scene = Scene.Of(_garden!, _month, _night, _aerial, _selected, _add is "Bed" or "Path" or "Building",
+            _add is "Plant" or "Light");
+        var view = _walk ? _walkView : _plan;
+        if (view is not null) await CallJsAsync(async () => await view.InvokeVoidAsync("render", scene));
+    }
+
+    private async Task CallJsAsync(Func<Task> call)
+    {
+        try { await call(); }
+        catch (JSException) { _message = "The view could not be drawn. 3D needs WebGL."; StateHasChanged(); }
+    }
+
+    private async Task SetWalkAsync(bool walk)
+    {
+        _walk = walk;
+        _add = "";
+        if (walk && _walkView is null)
+        {
+            StateHasChanged();
+            await Task.Yield(); // the 3D host must be visible to have a size
+            await CallJsAsync(async () =>
+            {
+                _walkModule = await Js.InvokeAsync<IJSObjectReference>("import", "./js/garden-3d.js");
+                _walkView = await _walkModule.InvokeAsync<IJSObjectReference>("create", _walkHost);
+            });
+        }
+        if (_walkView is not null) await CallJsAsync(async () => await _walkView.InvokeVoidAsync("run", walk));
+        await DrawAsync();
+    }
+
+    private Task ToggleNightAsync() { _night = !_night; return DrawAsync(); }
+    private Task ToggleAerialAsync() { _aerial = !_aerial; return DrawAsync(); }
+    private Task SetMonthAsync(int month) { _month = month; return DrawAsync(); }
+
+    private async Task FitAsync()
+    {
+        if (_plan is not null) await CallJsAsync(async () => await _plan.InvokeVoidAsync("fit"));
+    }
+
+    private Task StartAddAsync(ChangeEventArgs e)
+    {
+        _add = (string)e.Value!;
+        _selected = null;
+        return DrawAsync();
+    }
+
+    private Task StopAddAsync() { _add = ""; return DrawAsync(); }
+
+    [JSInvokable]
+    public async Task Select(Guid? id)
+    {
+        _selected = id;
+        await DrawAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>A shape was dragged or got corners added or removed; no id means the plot.</summary>
+    [JSInvokable]
+    public async Task Shape(Guid? id, Point[] points)
+    {
+        await EditAsync(() =>
+        {
+            if (id is null) { if (points.Length >= 3) _garden!.Boundary = [.. points]; return; }
+            var item = _garden!.Items.FirstOrDefault(i => i.Id == id);
+            if (item is not null && points.Length >= (item.IsSpot ? 1 : 3)) item.Points = [.. points];
+        });
+        StateHasChanged();
+    }
+
+    /// <summary>A tap while adding a plant or light.</summary>
+    [JSInvokable]
+    public async Task Place(Point point)
+    {
+        if (_add is not ("Plant" or "Light")) return;
+        var item = new Item { Points = [point] };
+        if (_add == "Plant") { item.Kind = ItemKind.Plant; SetSpecies(item, _species); }
+        else (item.Kind, item.Name, item.Height, item.Color) = (ItemKind.Light, "Light", 0.8, "#ffd27a");
+        await EditAsync(() => _garden!.Items.Add(item));
+        StateHasChanged();
+    }
+
+    /// <summary>A new area was closed.</summary>
+    [JSInvokable]
+    public async Task Drawn(Point[] points)
+    {
+        if (points.Length < 3 || !Enum.TryParse<ItemKind>(_add, out var kind)) return;
+        var item = new Item
+        {
+            Kind = kind, Points = [.. points], Name = KindName(kind),
+            Height = kind == ItemKind.Building ? 2.4 : 0,
+        };
+        if (kind == ItemKind.Bed) SetSpecies(item, "lavender");
+        _add = "";
+        _selected = item.Id;
+        await EditAsync(() => _garden!.Items.Add(item));
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task DeleteSelected()
+    {
+        await RemoveAsync();
+        StateHasChanged();
+    }
+
+    private static void SetSpecies(Item item, string id)
+    {
+        if (Species.Find(id) is not { } species) return;
+        item.SpeciesId = id;
+        item.Name = species.Name;
+        item.BloomMonths = null;
+        item.Color = null;
+        if (item.Kind == ItemKind.Plant) (item.Size, item.Height) = (species.Size, species.Height);
+    }
+
+    private static void ToggleBloom(Item item, Species species, int month)
+    {
+        var months = item.BloomMonths ?? [.. species.BloomMonths];
+        if (!months.Remove(month)) months.Add(month);
+        item.BloomMonths = months;
+    }
+
+    private async Task DuplicateAsync()
+    {
+        if (Selected is not { } item) return;
+        var copy = JsonSerializer.Deserialize<Item>(JsonSerializer.Serialize(item, Json), Json)!;
+        copy.Id = Guid.NewGuid();
+        copy.Points = [new(item.Points[0].X + item.Size, item.Points[0].Y)];
+        _selected = copy.Id;
+        await EditAsync(() => _garden!.Items.Add(copy));
+    }
+
+    private Task RemoveAsync() => Selected is { IsSurrounding: false } item
+        ? EditAsync(() => { _garden!.Items.Remove(item); _selected = null; })
+        : Task.CompletedTask;
+
+    private async Task EditAsync(Action change)
+    {
+        _undo.Push(JsonSerializer.Serialize(_garden, Json));
+        change();
+        await DrawAsync();
+        _ = SaveSoonAsync();
+    }
+
+    private async Task UndoAsync()
+    {
+        if (!_undo.TryPop(out var before)) return;
+        _garden = JsonSerializer.Deserialize<Garden>(before, Json);
+        await DrawAsync();
+        _ = SaveSoonAsync();
+    }
+
+    /// <summary>Saves shortly after the last change.</summary>
+    private async Task SaveSoonAsync()
+    {
+        _saving?.Cancel();
+        var saving = _saving = new CancellationTokenSource();
+        _unsaved = true;
+        _status = "…";
+        try { await Task.Delay(800, saving.Token); }
+        catch (TaskCanceledException) { return; }
+        await SaveAsync();
+        StateHasChanged();
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            await Api.SaveGardenAsync(_garden!);
+            _unsaved = false;
+            _status = "Saved";
+        }
+        catch (HttpRequestException) { _status = "Not saved – no connection"; }
+    }
+
+    private static string Active(bool on) => on ? "" : "secondary";
+    private static string MonthName(int month) => CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month);
+
+    private static string KindName(ItemKind kind) => kind switch
+    {
+        ItemKind.Path => "Path or terrace",
+        ItemKind.Building => "Building",
+        _ => kind.ToString(),
+    };
+
+    private RenderFragment SpeciesPicker(string? value, Action<string> choose) =>
+        @<select value="@value" @onchange="@(e => choose((string)e.Value!))" aria-label="Species">
+            @foreach (var group in Species.All.GroupBy(s => s.Shape))
+            {
+                <optgroup label="@group.Key">
+                    @foreach (var species in group)
+                    {
+                        <option value="@species.Id">@species.Name (@species.Latin)</option>
+                    }
+                </optgroup>
+            }
+        </select>;
+
+    private RenderFragment Number(double value, double min, double max, Action<double> set) =>
+        @<input type="number" step="0.1" min="@min" max="@max" value="@value.ToString("0.##", CultureInfo.InvariantCulture)"
+                @onchange="@(e => { if (double.TryParse((string)e.Value!, CultureInfo.InvariantCulture, out var v)) _ = EditAsync(() => set(Math.Clamp(v, min, max))); })" />;
+
+    public async ValueTask DisposeAsync()
+    {
+        _saving?.Cancel();
+        if (_unsaved) await SaveAsync();
+        try
+        {
+            if (_walkView is not null) await _walkView.InvokeVoidAsync("dispose");
+            foreach (var reference in new[] { _plan, _planModule, _walkView, _walkModule })
+                if (reference is not null) await reference.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+        _self?.Dispose();
+    }
+}

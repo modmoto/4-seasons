@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\FourSeasons.Adapters.Geodata\FourSeasons.Adapters.Geodata.csproj" />
+    <ProjectReference Include="..\FourSeasons.Application\FourSeasons.Application.csproj" />
+    <ProjectReference Include="..\FourSeasons.Adapters.Mongo\FourSeasons.Adapters.Mongo.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.25" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>fourseasons</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

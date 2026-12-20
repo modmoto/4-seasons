@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "four-seasons",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/FourSeasons.Adapters.Rest", "--launch-profile", "http"],
+      "port": 5100
+    },
+    {
+      "name": "four-seasons-sync",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/FourSeasons.Adapters.Sync", "--launch-profile", "http"],
+      "port": 5101
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+using FourSeasons.Domain.Gardens;
+using FourSeasons.Domain.Plants;
+
+namespace FourSeasons.Web.Services;
+
+/// <summary>What the 2D and 3D views draw: the garden as it looks in one month.</summary>
+public sealed record Scene(IReadOnlyList<Point> Boundary, IReadOnlyList<SceneItem> Items, int Month, bool Night,
+    Aerial? Aerial, Guid? Selected, bool Drawing, bool Placing)
+{
+    public static Scene Of(Garden garden, int month, bool night, bool aerial, Guid? selected, bool drawing, bool placing) => new(
+        garden.Boundary, [.. garden.Items.Select(i => SceneItem.Of(i, month))], month, night,
+        aerial ? Aerial.Around(garden) : null, selected, drawing, placing);
+}
+
+public sealed record SceneItem(Guid Id, string Kind, string Name, IReadOnlyList<Point> Points, double Height,
+    double Size, string? Shape, string? Leaf, string? Bloom, bool Hidden)
+{
+    public static SceneItem Of(Item item, int month)
+    {
+        var species = Species.Find(item.SpeciesId);
+        var look = species?.In(month, item.BloomMonths, item.Color);
+        return new(item.Id, item.Kind.ToString(), item.Name, item.Points, item.Height, item.Size,
+            species?.Shape.ToString(), look?.Leaf, item.Kind == ItemKind.Light ? item.Color : look?.Bloom,
+            look?.Hidden ?? false);
+    }
+}
+
+/// <summary>The official aerial photo of the LGL around the plot, placed in garden metres.</summary>
+public sealed record Aerial(string Url, double X, double Y, double Width, double Height)
+{
+    public static Aerial Around(Garden garden)
+    {
+        var centre = Polygon.Centre(garden.Boundary);
+        const double reach = 50;
+        var low = garden.Origin.ToGeo(new(centre.X - reach, centre.Y - reach));
+        var high = garden.Origin.ToGeo(new(centre.X + reach, centre.Y + reach));
+        var url = FormattableString.Invariant(
+            $"https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=IMAGES_DOP_20_RGB&STYLES=&CRS=EPSG:4326&BBOX={low.Latitude},{low.Longitude},{high.Latitude},{high.Longitude}&WIDTH=1000&HEIGHT=1000&FORMAT=image/png");
+        return new(url, centre.X - reach, centre.Y - reach, 2 * reach, 2 * reach);
+    }
+}

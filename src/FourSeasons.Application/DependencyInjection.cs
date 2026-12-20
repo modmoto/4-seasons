@@ -1,0 +1,22 @@
+using Microsoft.Extensions.DependencyInjection;
+using FourSeasons.Application.UseCases;
+
+namespace FourSeasons.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddScoped<CreateGarden>();
+        services.AddScoped<Gardens>();
+        services.AddScoped<RequestSurroundingsRefresh>();
+        return services;
+    }
+
+    /// <summary>Only for the sync process.</summary>
+    public static IServiceCollection AddSync(this IServiceCollection services)
+    {
+        services.AddScoped<RefreshSurroundings>();
+        return services;
+    }
+}

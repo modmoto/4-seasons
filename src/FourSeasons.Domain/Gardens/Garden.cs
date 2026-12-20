@@ -1,0 +1,67 @@
+using System.Text.Json.Serialization;
+using FourSeasons.Domain.Common;
+
+namespace FourSeasons.Domain.Gardens;
+
+[JsonConverter(typeof(JsonStringEnumConverter<ItemKind>))]
+public enum ItemKind { House, Building, Garage, Path, Bed, Plant, Light, NeighbourBuilding, Street }
+
+/// <summary>Everything on or around the plot: an area (three or more points) or a single spot (plant, light).</summary>
+public sealed class Item
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public ItemKind Kind { get; set; }
+    public string Name { get; set; } = "";
+    public List<Point> Points { get; set; } = [];
+
+    /// <summary>Species of a plant or of the plants filling a bed.</summary>
+    public string? SpeciesId { get; set; }
+
+    /// <summary>Diameter of a plant.</summary>
+    public double Size { get; set; } = 1;
+
+    public double Height { get; set; } = 1;
+
+    /// <summary>Own bloom months and colour, when the plant differs from its species.</summary>
+    public List<int>? BloomMonths { get; set; }
+    public string? Color { get; set; }
+
+    [JsonIgnore] public bool IsSpot => Kind is ItemKind.Plant or ItemKind.Light;
+
+    /// <summary>Loaded from the cadastre around the plot; not edited by hand.</summary>
+    [JsonIgnore] public bool IsSurrounding => Kind is ItemKind.NeighbourBuilding or ItemKind.Street;
+}
+
+/// <summary>A property with everything on and around it.</summary>
+public sealed class Garden
+{
+    public const int MaxItems = 2000;
+    public const int MaxCorners = 500;
+
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "";
+
+    /// <summary>Where the local coordinates start.</summary>
+    public GeoPoint Origin { get; set; }
+
+    public List<Point> Boundary { get; set; } = [];
+    public List<Item> Items { get; set; } = [];
+
+    [JsonIgnore] public double SquareMetres => Polygon.Area(Boundary);
+
+    public void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) throw new DomainException("The garden needs a name.");
+        if (Boundary.Count is < 3 or > MaxCorners) throw new DomainException("The plot needs at least three corners.");
+        if (Items.Count > MaxItems) throw new DomainException("Too many objects in one garden.");
+        foreach (var item in Items)
+            if (item.IsSpot ? item.Points.Count != 1 : item.Points.Count is < 3 or > MaxCorners)
+                throw new DomainException($"{item.Kind} has an invalid shape.");
+    }
+
+    public void ReplaceSurroundings(IEnumerable<Item> surroundings)
+    {
+        Items.RemoveAll(i => i.IsSurrounding);
+        Items.AddRange(surroundings.Where(i => i.IsSurrounding));
+    }
+}

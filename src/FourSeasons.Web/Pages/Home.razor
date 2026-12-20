@@ -1,0 +1,94 @@
+@page "/"
+@inject Api Api
+@inject Session Session
+@inject ServerMode Mode
+@inject NavigationManager Nav
+
+<PageTitle>FourSeasons</PageTitle>
+
+<h1>My gardens</h1>
+
+@if (!_loaded)
+{
+    <p class="muted">Loading …</p>
+}
+else if (!_signedIn)
+{
+    <p>Plan your garden and see what blooms when.</p>
+    <button type="button" @onclick="@(() => Nav.NavigateToLogin("authentication/login"))">Sign in</button>
+}
+else
+{
+    <form class="row" @onsubmit="CreateAsync">
+        <input @bind="_address" maxlength="200" placeholder="Street, number, town" aria-label="Address" />
+        <button type="submit" disabled="@_busy">@(_busy ? "Searching …" : "Create")</button>
+    </form>
+    <p class="muted small">The plot outline comes from the land registry of Baden-Württemberg.</p>
+
+    <ul class="list">
+        @foreach (var garden in _gardens)
+        {
+            <li @key="garden.Id">
+                <a href="garden/@garden.Id">@garden.Name</a>
+                <span class="muted">@garden.SquareMetres.ToString("0") m²
+                    <button type="button" class="secondary" @onclick="@(() => DeleteAsync(garden.Id))">
+                        @(_confirm == garden.Id ? "Really delete?" : "Delete")
+                    </button>
+                </span>
+            </li>
+        }
+    </ul>
+}
+
+@if (_message is not null)
+{
+    <p class="error" role="status">@_message</p>
+}
+
+@code {
+    private const string Offline = "No connection to the server – please try again later.";
+
+    private IReadOnlyList<GardenSummaryDto> _gardens = [];
+    private bool _loaded;
+    private bool _signedIn;
+    private bool _busy;
+    private Guid? _confirm;
+    private string _address = "";
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _signedIn = Mode.DevUser || await Session.UserAsync() is not null;
+        if (_signedIn) await RunAsync(LoadAsync);
+        _loaded = true;
+    }
+
+    private async Task LoadAsync() => _gardens = await Api.GardensAsync();
+
+    private Task CreateAsync() => RunAsync(async () =>
+    {
+        var (garden, problem) = await Api.CreateGardenAsync(_address);
+        if (garden is null) _message = problem;
+        else Nav.NavigateTo($"garden/{garden.Id}");
+    });
+
+    private async Task DeleteAsync(Guid id)
+    {
+        if (_confirm != id) { _confirm = id; return; }
+        _confirm = null;
+        await RunAsync(async () =>
+        {
+            await Api.DeleteGardenAsync(id);
+            await LoadAsync();
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _message = null;
+        try { await action(); }
+        catch (HttpRequestException) { _message = Offline; }
+        finally { _busy = false; }
+    }
+}
