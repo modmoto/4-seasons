@@ -18,6 +18,15 @@ public sealed record SurveyedBuilding(IReadOnlyList<GeoPoint> Outline, string Fu
 public sealed record Survey(IReadOnlyList<GeoPoint> Parcel, IReadOnlyList<SurveyedBuilding> Buildings,
     IReadOnlyList<IReadOnlyList<GeoPoint>> Streets);
 
+/// <summary>Pixels of an official aerial photo and its infrared twin, three bytes each, first row in the north.</summary>
+public sealed record AerialPixels(byte[] Colour, byte[] Infrared);
+
+public interface IAerialImagery
+{
+    /// <summary>Null when there is no photo of this area.</summary>
+    Task<AerialPixels?> ReadAsync(GeoPoint low, GeoPoint high, int width, int height, CancellationToken ct = default);
+}
+
 public interface ICadastre
 {
     Task<Survey> SurveyAsync(GeoPoint location, CancellationToken ct = default);

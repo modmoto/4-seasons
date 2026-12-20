@@ -9,6 +9,7 @@ public static class DependencyInjection
     {
         services.AddHttpClient<IGeocoder, NominatimGeocoder>(http => Configure(http, "https://nominatim.openstreetmap.org/"));
         services.AddHttpClient<ICadastre, LglCadastre>(http => Configure(http, "https://owsproxy.lgl-bw.de/owsproxy/wfs/"));
+        services.AddHttpClient<IAerialImagery, LglAerialImagery>(http => Configure(http, "https://owsproxy.lgl-bw.de/owsproxy/ows/"));
         return services;
 
         static void Configure(HttpClient http, string address)

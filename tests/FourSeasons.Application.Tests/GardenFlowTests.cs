@@ -15,7 +15,8 @@ public class GardenFlowTests
         [.. new Point[] { new(x, y), new(x + size, y), new(x + size, y + size), new(x, y + size) }.Select(Here.ToGeo)];
 
     private Task<Garden> CreateAsync(Survey survey) =>
-        new CreateGarden(new Geocoder(), new Cadastre(survey), _gardens).ExecuteAsync("anna", "Some Street 1", Ct);
+        new CreateGarden(new Geocoder(), new Cadastre(survey), new DetectGround(new NoImagery()), _gardens)
+            .ExecuteAsync("anna", "Some Street 1", Ct);
 
     [Fact]
     public async Task The_parcel_becomes_the_plot_and_buildings_are_sorted()
@@ -57,7 +58,13 @@ public class GardenFlowTests
 
     [Fact]
     public async Task Refuses_an_empty_address() => await Assert.ThrowsAsync<DomainException>(() =>
-        new CreateGarden(new Geocoder(), new Cadastre(new Survey([], [], [])), _gardens).ExecuteAsync("anna", " ", Ct));
+        new CreateGarden(new Geocoder(), new Cadastre(new Survey([], [], [])), new DetectGround(new NoImagery()), _gardens).ExecuteAsync("anna", " ", Ct));
+
+    private sealed class NoImagery : IAerialImagery
+    {
+        public Task<AerialPixels?> ReadAsync(GeoPoint low, GeoPoint high, int width, int height,
+            CancellationToken ct = default) => Task.FromResult<AerialPixels?>(null);
+    }
 
     private sealed class Geocoder : IGeocoder
     {

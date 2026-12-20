@@ -34,6 +34,17 @@ public sealed class Item
     public List<int>? BloomMonths { get; set; }
     public string? Color { get; set; }
 
+    /// <summary>Suggested from the aerial photo; the next detection replaces these.</summary>
+    public bool Detected { get; set; }
+
+    public Item Copy()
+    {
+        var copy = (Item)MemberwiseClone();
+        copy.Points = [.. Points];
+        copy.BloomMonths = BloomMonths is null ? null : [.. BloomMonths];
+        return copy;
+    }
+
     [JsonIgnore] public bool IsSpot => Kind is ItemKind.Plant or ItemKind.Light or ItemKind.Object;
 
     /// <summary>Loaded from the cadastre around the plot; not edited by hand.</summary>
@@ -55,14 +66,22 @@ public sealed class Garden
     public List<Point> Boundary { get; set; } = [];
     public List<Item> Items { get; set; } = [];
 
+    /// <summary>The garden as it is today, kept to compare the plan against it; null until saved.</summary>
+    public List<Item>? Current { get; set; }
+
+    /// <summary>What "before" shows: today's garden within today's surroundings.</summary>
+    [JsonIgnore] public IReadOnlyList<Item> Before => [.. Items.Where(i => i.IsSurrounding), .. Current ?? []];
+
+    public void SaveCurrentState() => Current = [.. Items.Where(i => !i.IsSurrounding).Select(i => i.Copy())];
+
     [JsonIgnore] public double SquareMetres => Polygon.Area(Boundary);
 
     public void Validate()
     {
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) throw new DomainException("Der Garten braucht einen Namen.");
         if (Boundary.Count is < 3 or > MaxCorners) throw new DomainException("Das Grundstück braucht mindestens drei Ecken.");
-        if (Items.Count > MaxItems) throw new DomainException("Zu viele Objekte in einem Garten.");
-        foreach (var item in Items)
+        if (Items.Count > MaxItems || Current?.Count > MaxItems) throw new DomainException("Zu viele Objekte in einem Garten.");
+        foreach (var item in Items.Concat(Current ?? []))
             if (item.IsSpot ? item.Points.Count != 1 : item.Points.Count is < 3 or > MaxCorners)
                 throw new DomainException($"{item.Name} hat eine ungültige Form.");
     }

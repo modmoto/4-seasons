@@ -45,6 +45,8 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Zugang haben nur Premium-User (`premium-four-seasons`) und Admins (`admin-four-seasons`). Die Rollen vergibt der Identity Provider.
 - Login ist an. Jeder User sieht nur die eigenen Gärten und kann mehrere anlegen. `AUTH_OPEN=true` schaltet ihn ab (nur lokal nutzen).
 - Oberfläche: grünes Garten-Design. Plan mit Tool-Fenster rechts (Tools, Palette, Properties, Layers).
+- **Ist-Stand**: Der User speichert den heutigen Garten. **Vorher/Nachher** zeigt Ist-Stand oder Plan, auch in 3D.
+- **Erkennung** ohne KI: Farbe, Vegetationsindex (Infrarot-Luftbild CIR) und Rauigkeit ergeben Bodenbeläge und Bäume (`Domain/Detection`). Läuft beim Anlegen und auf Knopfdruck. Nur ein Vorschlag.
 - **Mein Standort** füllt das Adressfeld aus dem Standort des Geräts. Der User prüft die Hausnummer und legt den Garten an.
 - Die Oberfläche ist deutsch.
 - Zielgerät ist der Desktop, höchstens ein Tablet. Das Handy ist egal.

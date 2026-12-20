@@ -59,6 +59,10 @@ internal static class Endpoints
         gardens.MapPost("/address", async (LocationDto body, FindAddress find, CancellationToken ct) =>
             new AddressDto(await find.ExecuteAsync(new GeoPoint(body.Latitude, body.Longitude), ct)));
 
+        // suggestions only: the app adds them to the plan, where they can be undone
+        gardens.MapPost("/detect", async (Garden body, DetectGround detect, CancellationToken ct) =>
+            await detect.ExecuteAsync(body, ct));
+
         gardens.MapGet("/{id:guid}", async (ClaimsPrincipal user, Guid id, Gardens all, CancellationToken ct) =>
             await all.GetAsync(Owner(user), id, ct) is { } garden ? Results.Ok(garden) : Results.NotFound());
 

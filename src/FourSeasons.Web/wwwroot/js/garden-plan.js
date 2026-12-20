@@ -41,6 +41,7 @@ export function create(host, dotnet) {
 
     // the plot has no id
     const selectedShape = () => {
+        if (scene.readOnly) return null;
         if (!scene.selected) return { id: null, points: scene.boundary, closed: true };
         const item = scene.items.find(i => i.id === scene.selected);
         return item && !locked(item.kind) ? { id: item.id, points: item.points, spot: spot(item.kind) } : null;
@@ -195,7 +196,7 @@ export function create(host, dotnet) {
         const id = e.target.closest('[data-id]')?.dataset.id;
         const item = scene.items.find(i => i.id === id);
 
-        if (scene.drawing || scene.placing) return;
+        if (scene.drawing || scene.placing || scene.readOnly) return;
         if (corner !== undefined) {
             drag.corner = Number(corner);
             drag.shape = shape;
@@ -265,7 +266,7 @@ export function create(host, dotnet) {
             else { draft.push(at); draw(); }
             return;
         }
-        if (done.corner !== undefined) return;
+        if (done.corner !== undefined || scene.readOnly) return;
         if (scene.placing) { dotnet.invokeMethodAsync('Place', rounded(at)); return; }
         const id = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-id]')?.dataset.id;
         const item = scene.items.find(i => i.id === id);

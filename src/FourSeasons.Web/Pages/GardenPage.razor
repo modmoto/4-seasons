@@ -27,6 +27,19 @@ else
                     <button type="button" class="@Active(!_walk)" @onclick="@(() => SetWalkAsync(false))">Plan</button>
                     <button type="button" class="@Active(_walk)" @onclick="@(() => SetWalkAsync(true))">3D-Rundgang</button>
                 </div>
+                @if (_garden.Current is not null)
+                {
+                    <div class="segmented" role="group" aria-label="Vergleich">
+                        <button type="button" class="@Active(_before)" @onclick="@(() => CompareAsync(true))">Vorher</button>
+                        <button type="button" class="@Active(!_before)" @onclick="@(() => CompareAsync(false))">Nachher</button>
+                    </div>
+                }
+                @if (!_before)
+                {
+                    <button type="button" class="secondary" @onclick="SaveCurrentStateAsync">
+                        @(_confirmCurrent ? "Ist-Stand überschreiben?" : "Als Ist-Stand speichern")
+                    </button>
+                }
                 @if (_walk)
                 {
                     <button type="button" class="@Active(_night)" @onclick="ToggleNightAsync">Nacht</button>
@@ -68,6 +81,12 @@ else
         @if (!_walk)
         {
             <aside class="tools" aria-label="Werkzeuge">
+                @if (_before)
+                {
+                    <p class="tool-body muted small">Vorher: der gespeicherte Ist-Stand. Wechsle zu „Nachher“, um weiterzuplanen.</p>
+                }
+                else
+                {
                 <div class="tool-tabs" role="group">
                     @foreach (var (category, label) in Tools)
                     {
@@ -143,6 +162,10 @@ else
                     {
                         @if (Selected is null)
                         {
+                            <button type="button" class="detect" disabled="@_detecting" @onclick="DetectAsync">
+                                @(_detecting ? "Erkennt …" : "Aus Luftbild erkennen")
+                            </button>
+                            <p class="muted small">Die Erkennung schlägt Bodenbeläge und Bäume vor. Prüfe und korrigiere sie.</p>
                             <p class="muted small">Klicke etwas im Plan an, um es zu ändern. Ziehe Ecken mit der Maus. Ein Doppelklick auf eine Kante erzeugt eine Ecke. Ein Rechtsklick auf eine Ecke löscht sie.</p>
                         }
                     }
@@ -199,6 +222,7 @@ else
                         }
                     </ul>
                 </details>
+                }
             </aside>
         }
 
@@ -254,12 +278,13 @@ else
     private string _category = "";
     private bool _asBed;
     private int _month = DateTime.Now.Month;
+    private bool _before, _confirmCurrent, _detecting;
     private bool _walk, _night, _aerial = true, _drawn;
     private string? _status, _message;
 
-    private Item? Selected => _garden?.Items.FirstOrDefault(i => i.Id == _selected);
+    private Item? Selected => _before ? null : _garden?.Items.FirstOrDefault(i => i.Id == _selected);
 
-    private IEnumerable<(Item Item, Species Species)> Planted => _garden!.Items
+    private IEnumerable<(Item Item, Species Species)> Planted => (_before ? _garden!.Before : _garden!.Items)
         .Where(i => i.Kind is ItemKind.Plant or ItemKind.Bed)
         .Select(i => (i, Species.Find(i.SpeciesId)!)).Where(p => p.Item2 is not null);
 
@@ -294,7 +319,7 @@ else
 
     private async Task DrawAsync()
     {
-        var scene = Scene.Of(_garden!, _month, _night, _aerial, _selected, _add is { } a && IsArea(a),
+        var scene = Scene.Of(_garden!, _before, _month, _night, _aerial, _selected, _add is { } a && IsArea(a),
             _add is { } p && !IsArea(p));
         var view = _walk ? _walkView : _plan;
         if (view is not null) await CallJsAsync(async () => await view.InvokeVoidAsync("render", scene));
@@ -328,6 +353,37 @@ else
         }
         if (_walkView is not null) await CallJsAsync(async () => await _walkView.InvokeVoidAsync("run", walk));
         await DrawAsync();
+    }
+
+    private Task CompareAsync(bool before)
+    {
+        (_before, _add, _selected, _confirmCurrent) = (before, null, null, false);
+        return DrawAsync();
+    }
+
+    private Task SaveCurrentStateAsync()
+    {
+        if (_garden!.Current is not null && !_confirmCurrent) { _confirmCurrent = true; return Task.CompletedTask; }
+        _confirmCurrent = false;
+        return EditAsync(() => _garden!.SaveCurrentState());
+    }
+
+    private async Task DetectAsync()
+    {
+        (_detecting, _message) = (true, null);
+        try
+        {
+            var (items, problem) = await Api.DetectAsync(_garden!);
+            if (items is null) _message = problem;
+            else await EditAsync(() =>
+            {
+                _garden!.Items.RemoveAll(i => i.Detected);
+                _garden.Items.InsertRange(0, items); // below what was placed by hand
+                _selected = null;
+            });
+        }
+        catch (HttpRequestException) { _message = "Die Erkennung ist fehlgeschlagen: keine Verbindung."; }
+        finally { _detecting = false; }
     }
 
     private Task ToggleNightAsync() { _night = !_night; return DrawAsync(); }
@@ -386,6 +442,7 @@ else
     [JSInvokable]
     public async Task Select(Guid? id)
     {
+        if (_before) return;
         _selected = id;
         await DrawAsync();
         StateHasChanged();
@@ -488,6 +545,7 @@ else
     private async Task UndoAsync()
     {
         if (!_undo.TryPop(out var before)) return;
+        _before = false;
         _garden = JsonSerializer.Deserialize<Garden>(before, Json);
         await DrawAsync();
         _ = SaveSoonAsync();

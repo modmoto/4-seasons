@@ -1,5 +1,6 @@
 using FourSeasons.Application.Ports;
 using FourSeasons.Domain.Common;
+using FourSeasons.Domain.Detection;
 using FourSeasons.Domain.Gardens;
 
 namespace FourSeasons.Application.UseCases;
@@ -53,7 +54,29 @@ internal static class SurveyMapping
     }
 }
 
-public sealed class CreateGarden(IGeocoder geocoder, ICadastre cadastre, IGardenRepository gardens)
+/// <summary>Suggests what is on the ground and which trees stand there, from the aerial photo.</summary>
+public sealed class DetectGround(IAerialImagery imagery)
+{
+    private const double PixelSize = 0.25;
+
+    public async Task<List<Item>> ExecuteAsync(Garden garden, CancellationToken ct = default)
+    {
+        garden.Validate();
+        var plot = garden.Boundary;
+        Point min = new(plot.Min(p => p.X) - 1, plot.Min(p => p.Y) - 1), max = new(plot.Max(p => p.X) + 1, plot.Max(p => p.Y) + 1);
+        int width = (int)((max.X - min.X) / PixelSize), height = (int)((max.Y - min.Y) / PixelSize);
+        if (width is < 1 or > 1200 || height is < 1 or > 1200)
+            throw new DomainException("Das Grundstück ist für die Erkennung zu groß.");
+
+        var pixels = await imagery.ReadAsync(garden.Origin.ToGeo(min), garden.Origin.ToGeo(max), width, height, ct)
+            ?? throw new DomainException("Für dieses Grundstück gibt es kein Luftbild.");
+        return GroundDetector.Detect(new(width, height, pixels.Colour, pixels.Infrared, min, max), plot,
+            [.. garden.Items.Where(i => i.Kind is ItemKind.House or ItemKind.Building or ItemKind.Garage)
+                .Select(i => i.Points)]);
+    }
+}
+
+public sealed class CreateGarden(IGeocoder geocoder, ICadastre cadastre, DetectGround detect, IGardenRepository gardens)
 {
     public async Task<Garden> ExecuteAsync(string owner, string? address, CancellationToken ct = default)
     {
@@ -77,6 +100,8 @@ public sealed class CreateGarden(IGeocoder geocoder, ICadastre cadastre, IGarden
             Items = [.. SurveyMapping.Items(origin, survey, plot)],
         };
         garden.Validate();
+        try { garden.Items.AddRange(await detect.ExecuteAsync(garden, ct)); }
+        catch (DomainException) { /* the garden is still usable, detection can be started again */ }
         await gardens.SaveAsync(owner, garden, ct);
         return garden;
     }

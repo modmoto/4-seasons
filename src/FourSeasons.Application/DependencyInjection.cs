@@ -9,6 +9,7 @@ public static class DependencyInjection
     {
         services.AddScoped<CreateGarden>();
         services.AddScoped<FindAddress>();
+        services.AddScoped<DetectGround>();
         services.AddScoped<Gardens>();
         services.AddScoped<RequestSurroundingsRefresh>();
         return services;

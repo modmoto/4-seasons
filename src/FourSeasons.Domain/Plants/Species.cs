@@ -12,6 +12,8 @@ public sealed record Species(string Id, string Name, string Latin, PlantShape Sh
 
     public static readonly IReadOnlyList<Species> All =
     [
+        new("tree", "Baum", "unbestimmt", PlantShape.Tree, 4, 5, [], "#c9b458", "#4f7d35"),
+        new("shrub", "Strauch", "unbestimmt", PlantShape.Shrub, 1.5, 1.5, [], "#c9b458", "#4a7336"),
         new("apple", "Apfelbaum", "Malus domestica", PlantShape.Tree, 4, 4, [4, 5], "#f7d9e3"),
         new("cherry", "Kirschbaum", "Prunus avium", PlantShape.Tree, 5, 6, [4], "#ffffff"),
         new("plum", "Pflaumenbaum", "Prunus domestica", PlantShape.Tree, 4, 4.5, [4], "#f4f4ee"),
