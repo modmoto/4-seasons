@@ -26,10 +26,26 @@ internal sealed class NominatimGeocoder(HttpClient http) : IGeocoder
         catch (HttpRequestException) { throw new DomainException("Die Adresssuche ist nicht erreichbar. Versuche es später erneut."); }
         if (hits is not [var hit]) return null;
 
-        var a = hit.Address;
-        var name = a?.Road is null ? hit.DisplayName
-            : $"{a.Road} {a.HouseNumber}, {a.City ?? a.Town ?? a.Village}".Replace(" ,", ",");
         return new Place(new GeoPoint(double.Parse(hit.Lat, CultureInfo.InvariantCulture),
-            double.Parse(hit.Lon, CultureInfo.InvariantCulture)), name);
+            double.Parse(hit.Lon, CultureInfo.InvariantCulture)), Name(hit));
+    }
+
+    public async Task<string?> AddressAtAsync(GeoPoint location, CancellationToken ct = default)
+    {
+        Hit? hit;
+        try
+        {
+            hit = await http.GetFromJsonAsync<Hit>(FormattableString.Invariant(
+                $"reverse?format=jsonv2&addressdetails=1&zoom=18&lat={location.Latitude}&lon={location.Longitude}"), ct);
+        }
+        catch (HttpRequestException) { throw new DomainException("Die Adresssuche ist nicht erreichbar. Versuche es später erneut."); }
+        return hit?.Address is null ? null : Name(hit);
+    }
+
+    private static string Name(Hit hit)
+    {
+        var a = hit.Address;
+        return a?.Road is null ? hit.DisplayName
+            : $"{a.Road} {a.HouseNumber}, {a.City ?? a.Town ?? a.Village}".Replace(" ,", ",");
     }
 }

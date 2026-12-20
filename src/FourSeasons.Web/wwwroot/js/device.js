@@ -12,3 +12,11 @@ window.app.reachable = async url => {
         return false;
     }
 };
+
+// the device's position; rejects when the user says no or there is none
+window.app.location = () => new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('unsupported'));
+    navigator.geolocation.getCurrentPosition(
+        p => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+        reject, { enableHighAccuracy: true, timeout: 15000 });
+});

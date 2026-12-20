@@ -22,6 +22,15 @@ public sealed class Api(HttpClient http)
         return (await response.Content.ReadFromJsonAsync<Garden>(), null);
     }
 
+    public async Task<(string? Address, string? Problem)> AddressAtAsync(LocationDto location)
+    {
+        var response = await http.PostAsJsonAsync("api/gardens/address", location);
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+            return (null, (await response.Content.ReadFromJsonAsync<ErrorDto>())?.Message);
+        response.EnsureSuccessStatusCode();
+        return ((await response.Content.ReadFromJsonAsync<AddressDto>())?.Address, null);
+    }
+
     public async Task SaveGardenAsync(Garden garden) =>
         (await http.PutAsJsonAsync($"api/gardens/{garden.Id}", garden)).EnsureSuccessStatusCode();
 

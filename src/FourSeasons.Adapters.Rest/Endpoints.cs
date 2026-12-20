@@ -55,6 +55,10 @@ internal static class Endpoints
         gardens.MapPost("/", async (ClaimsPrincipal user, CreateGardenDto body, CreateGarden create, CancellationToken ct) =>
             await create.ExecuteAsync(Owner(user), body.Address, ct));
 
+        // in the body: a location does not belong into URLs and their logs
+        gardens.MapPost("/address", async (LocationDto body, FindAddress find, CancellationToken ct) =>
+            new AddressDto(await find.ExecuteAsync(new GeoPoint(body.Latitude, body.Longitude), ct)));
+
         gardens.MapGet("/{id:guid}", async (ClaimsPrincipal user, Guid id, Gardens all, CancellationToken ct) =>
             await all.GetAsync(Owner(user), id, ct) is { } garden ? Results.Ok(garden) : Results.NotFound());
 

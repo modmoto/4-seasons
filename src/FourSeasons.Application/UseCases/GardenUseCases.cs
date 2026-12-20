@@ -82,6 +82,17 @@ public sealed class CreateGarden(IGeocoder geocoder, ICadastre cadastre, IGarden
     }
 }
 
+public sealed class FindAddress(IGeocoder geocoder)
+{
+    public async Task<string> ExecuteAsync(GeoPoint location, CancellationToken ct = default)
+    {
+        if (location.Latitude is not (>= -90 and <= 90) || location.Longitude is not (>= -180 and <= 180))
+            throw new DomainException("Der Standort ist ungültig.");
+        return await geocoder.AddressAtAsync(location, ct)
+            ?? throw new DomainException("An diesem Standort wurde keine Adresse gefunden.");
+    }
+}
+
 public sealed class Gardens(IGardenRepository gardens)
 {
     public Task<IReadOnlyList<Garden>> ListAsync(string owner, CancellationToken ct = default) =>

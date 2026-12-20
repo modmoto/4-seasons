@@ -7,6 +7,9 @@ public sealed record Place(GeoPoint Location, string Name);
 public interface IGeocoder
 {
     Task<Place?> FindAsync(string address, CancellationToken ct = default);
+
+    /// <summary>The address next to a location, if there is one.</summary>
+    Task<string?> AddressAtAsync(GeoPoint location, CancellationToken ct = default);
 }
 
 public sealed record SurveyedBuilding(IReadOnlyList<GeoPoint> Outline, string Function);

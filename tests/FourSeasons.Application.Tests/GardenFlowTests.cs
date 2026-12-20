@@ -63,6 +63,9 @@ public class GardenFlowTests
     {
         public Task<Place?> FindAsync(string address, CancellationToken ct = default) =>
             Task.FromResult<Place?>(new Place(Here, address));
+
+        public Task<string?> AddressAtAsync(GeoPoint location, CancellationToken ct = default) =>
+            Task.FromResult<string?>("Some Street 1");
     }
 
     private sealed class Cadastre(Survey survey) : ICadastre

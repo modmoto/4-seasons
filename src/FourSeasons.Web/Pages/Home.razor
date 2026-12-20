@@ -3,6 +3,7 @@
 @inject Session Session
 @inject ServerMode Mode
 @inject NavigationManager Nav
+@inject IJSRuntime Js
 
 <PageTitle>FourSeasons</PageTitle>
 
@@ -40,6 +41,7 @@ else
 {
     <form class="row" @onsubmit="CreateAsync">
         <input @bind="_address" maxlength="200" placeholder="Straße, Hausnummer, Ort" aria-label="Adresse" />
+        <button type="button" class="secondary" disabled="@_busy" @onclick="LocateAsync">Mein Standort</button>
         <button type="submit" disabled="@_busy">@(_busy ? "Sucht …" : "Anlegen")</button>
     </form>
     <p class="muted small">Der Grundriss kommt aus dem Kataster von Baden-Württemberg.</p>
@@ -92,6 +94,21 @@ else
         var (garden, problem) = await Api.CreateGardenAsync(_address);
         if (garden is null) _message = problem;
         else Nav.NavigateTo($"garden/{garden.Id}");
+    });
+
+    /// <summary>Fills in the address here; the user checks the house number before creating.</summary>
+    private Task LocateAsync() => RunAsync(async () =>
+    {
+        LocationDto location;
+        try { location = await Js.InvokeAsync<LocationDto>("app.location"); }
+        catch (JSException)
+        {
+            _message = "Dein Standort ist nicht verfügbar. Erlaube den Zugriff im Browser oder gib die Adresse ein.";
+            return;
+        }
+        var (address, problem) = await Api.AddressAtAsync(location);
+        if (address is null) _message = problem;
+        else _address = address;
     });
 
     private async Task DeleteAsync(Guid id)
