@@ -22,6 +22,18 @@ public class VariantTests
     }
 
     [Fact]
+    public void A_variant_remembers_the_fence()
+    {
+        var garden = OnePlant();
+        var variant = garden.SaveVariant("Ist-Stand");
+        garden.Fence = "none";
+
+        garden.LoadVariant(variant.Id);
+
+        Assert.Equal("rail", garden.Fence);
+    }
+
+    [Fact]
     public void A_saved_current_state_becomes_the_before_variant()
     {
         var old = OnePlant();

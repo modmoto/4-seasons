@@ -266,6 +266,13 @@ else
                     }
                     else if (_category == "Objects" && !_before)
                     {
+                        <h3>Zaun</h3>
+                        <select aria-label="Zaun" value="@_garden.Fence" @onchange="@(e => EditAsync(() => _garden.Fence = (string)e.Value!))">
+                            @foreach (var fence in Fence.All)
+                            {
+                                <option value="@fence.Id">@fence.Name</option>
+                            }
+                        </select>
                         <h3>Am Haus</h3>
                         <div class="tiles">
                             @foreach (var annex in Annex.All)

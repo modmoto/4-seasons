@@ -85,6 +85,7 @@ public sealed class Variant
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
     public List<Item> Items { get; set; } = [];
+    public string? Fence { get; set; }
 }
 
 /// <summary>A property with everything on and around it.</summary>
@@ -105,6 +106,9 @@ public sealed class Garden : IJsonOnDeserialized
 
     public List<Point> Boundary { get; set; } = [];
     public List<Item> Items { get; set; } = [];
+
+    /// <summary>Which <see cref="Catalog.Fence"/> surrounds the plot.</summary>
+    public string Fence { get; set; } = "rail";
 
     public List<Variant> Variants { get; set; } = [];
 
@@ -127,6 +131,7 @@ public sealed class Garden : IJsonOnDeserialized
         var variant = Variants.FirstOrDefault(v => v.Name == name);
         if (variant is null) Variants.Add(variant = new() { Name = name });
         variant.Items = [.. Items.Where(i => !i.IsSurrounding).Select(i => i.Copy())];
+        variant.Fence = Fence;
         BeforeId ??= variant.Id;
         return variant;
     }
@@ -135,6 +140,7 @@ public sealed class Garden : IJsonOnDeserialized
     {
         if (Variants.FirstOrDefault(v => v.Id == id) is not { } variant) return;
         Items = [.. Items.Where(i => i.IsSurrounding), .. variant.Items.Select(i => i.Copy())];
+        Fence = variant.Fence ?? Fence;
     }
 
     public void DeleteVariant(Guid id)
@@ -157,6 +163,7 @@ public sealed class Garden : IJsonOnDeserialized
     {
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) throw new DomainException("Der Garten braucht einen Namen.");
         if (Boundary.Count is < 3 or > MaxCorners) throw new DomainException("Das Grundstück braucht mindestens drei Ecken.");
+        if (Catalog.Fence.All.All(f => f.Id != Fence)) throw new DomainException("Diese Zaunart gibt es nicht.");
         if (Variants.Count > MaxVariants) throw new DomainException($"Höchstens {MaxVariants} Varianten sind möglich.");
         if (Variants.Any(v => string.IsNullOrWhiteSpace(v.Name) || v.Name.Length > 60))
             throw new DomainException("Jede Variante braucht einen Namen mit höchstens 60 Zeichen.");

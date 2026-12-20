@@ -333,6 +333,37 @@ function annex(world, item, night) {
     } else area(world, pts, top - item.elevation, material(item.color), item.elevation); // overhang
 }
 
+// along the boundary; "none" leaves it open
+function fence(world, ring, type) {
+    if (type === 'none') return;
+    const wood = material('#8b7355'), dark = material(type === 'metal' ? '#2f3338' : '#7a5a3c');
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length], length = Math.hypot(b.x - a.x, b.y - a.y), turn = Math.atan2(b.y - a.y, b.x - a.x);
+        // a part centred s metres along this side; lean tilts it within the plane of the fence
+        const part = (s, up, width, height, depth, mat, lean = 0) => {
+            const m = mesh(world, box, mat, at(a.x + (b.x - a.x) * s / length, a.y + (b.y - a.y) * s / length, up), v(width, height, depth));
+            m.rotation.set(0, turn, lean, 'YZX');
+        };
+        const every = (step, place) => { for (let s = step / 2; s < length; s += step) place(s); };
+        if (type === 'boards') {
+            every(0.19, s => part(s, 0.6, 0.16, 1.2, 0.04, dark));
+            every(2, s => part(s, 0.65, 0.12, 1.3, 0.12, wood));
+        } else if (type === 'cross') {
+            every(0.3, s => [-0.7, 0.7].forEach(lean => part(s, 0.45, 0.05, 1.05, 0.025, wood, lean)));
+            part(length / 2, 0.82, length, 0.06, 0.05, wood);
+            every(2, s => part(s, 0.45, 0.09, 0.9, 0.09, dark));
+        } else if (type === 'metal') {
+            every(0.13, s => part(s, 0.6, 0.02, 1.15, 0.02, dark));
+            for (const up of [0.12, 1.08]) part(length / 2, up, length, 0.04, 0.03, dark);
+            every(2.5, s => part(s, 0.65, 0.07, 1.3, 0.07, dark));
+        } else {
+            part(length / 2, 0.8, length, 0.08, 0.05, wood);
+            every(2, s => part(s, 0.45, 0.08, 0.9, 0.08, wood));
+        }
+    });
+}
+
 function build(scene) {
     const world = new THREE.Group();
     const night = scene.night;
@@ -341,15 +372,7 @@ function build(scene) {
     earth.name = 'ground';
     area(world, scene.boundary, 0, material(winter ? '#8f9c6a' : scene.month >= 10 ? '#8c9c58' : '#79a851'), 0);
 
-    scene.boundary.forEach((a, i) => {
-        const b = scene.boundary[(i + 1) % scene.boundary.length], length = Math.hypot(b.x - a.x, b.y - a.y);
-        const rail = mesh(world, new THREE.BoxGeometry(length, 0.08, 0.05), material('#8b7355'),
-            at((a.x + b.x) / 2, (a.y + b.y) / 2, 0.8));
-        rail.rotation.y = Math.atan2(b.y - a.y, b.x - a.x);
-        for (let s = 0; s < length; s += 2)
-            mesh(world, new THREE.BoxGeometry(0.08, 0.9, 0.08), material('#8b7355'),
-                at(a.x + (b.x - a.x) * s / length, a.y + (b.y - a.y) * s / length, 0.45));
-    });
+    fence(world, scene.boundary, scene.fence);
 
     const houses = { House: ['#e8ddc8', '#8a4b3b'], NeighbourBuilding: ['#d8d3ca', '#6f6a66'], Garage: ['#b9bec4', '#777d84'], Building: ['#a9825c', '#5e4a38'] };
     let lamps = 0, layer = 0;

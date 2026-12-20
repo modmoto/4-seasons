@@ -64,3 +64,16 @@ public sealed record Annex(string Id, string Name, double Elevation, double Heig
 
     public static Annex? Find(string? id) => All.FirstOrDefault(a => a.Id == id);
 }
+
+/// <summary>What runs along the boundary of the plot.</summary>
+public sealed record Fence(string Id, string Name)
+{
+    public static readonly IReadOnlyList<Fence> All =
+    [
+        new("rail", "Holzzaun"),
+        new("boards", "Bretterzaun"),
+        new("cross", "Jägerzaun"),
+        new("metal", "Metallzaun"),
+        new("none", "Kein Zaun"),
+    ];
+}
