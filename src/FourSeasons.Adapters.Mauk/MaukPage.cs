@@ -9,7 +9,7 @@ namespace FourSeasons.Adapters.Mauk;
 /// <summary>Reads a plant out of the German text of an article page.</summary>
 internal static partial class MaukPage
 {
-    public const int Version = 2;
+    public const int Version = 3;
 
     public const string Climber = "climber", Herb = "herb", Grass = "grass", Rose = "rose", Woody = "woody",
         Conifer = "conifer", Fern = "fern", Bulb = "bulb", Flower = "flower";
@@ -67,6 +67,7 @@ internal static partial class MaukPage
         var name = Plain(title.Groups[1].Value);
         var latin = Plain(title.Groups[2].Value) is { Length: > 0 } second ? second : name;
         var body = page[start..];
+        if (name == latin) name = GermanName(Plain(Paragraph().Match(body).Groups[1].Value), name);
         var sections = Section().Matches(body)
             .DistinctBy(m => m.Groups[1].Value)
             .ToDictionary(m => Plain(m.Groups[1].Value), m => Plain(m.Groups[2].Value));
@@ -129,6 +130,16 @@ internal static partial class MaukPage
                 Lifecycle: intro.Contains("einjährig") ? "annual" : intro.Contains("zweijährig") ? "biennial" : "perennial"));
     }
 
+    /// <summary>Some pages carry only the Latin title; the intro then names the plant: "Der Gelbe Holunder (Sambucus canadensis) ist ...".</summary>
+    private static string GermanName(string intro, string latin)
+    {
+        var found = German().Match(intro);
+        if (!found.Success) return latin;
+        var cultivar = Cultivar().Match(latin).Value;
+        var german = found.Groups[1].Value;
+        return cultivar.Length > 0 && !german.Contains(cultivar) ? $"{german} {cultivar}" : german;
+    }
+
     /// <summary>"Von Juli bis Oktober" gives the months in between, also across the new year.</summary>
     private static int[] BloomMonths(string section, string intro)
     {
@@ -170,6 +181,12 @@ internal static partial class MaukPage
 
     private static string Plain(string html) =>
         Spaces().Replace(WebUtility.HtmlDecode(Tags().Replace(html, " ")), " ").Trim();
+
+    [GeneratedRegex(@"^(?:Der|Die|Das|Dieser|Diese|Dieses) ([^()]{3,60}?) \(")]
+    private static partial Regex German();
+
+    [GeneratedRegex("'[^']+'")]
+    private static partial Regex Cultivar();
 
     [GeneratedRegex(@"<h1[^>]*>(.*?)</h1>\s*<h2[^>]*>(.*?)</h2>", RegexOptions.Singleline)]
     private static partial Regex Title();
