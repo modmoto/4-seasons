@@ -12,6 +12,12 @@ services:
       - Auth__Open=${AUTH_OPEN:-false}
       # public address of the assistant endpoint, must match the resource at the identity provider
       - Auth__AssistantUrl=https://${APP_HOST}/mcp
+      # who runs the site, shown on the imprint and privacy page
+      - Operator__Name=${OPERATOR_NAME:-}
+      - Operator__Street=${OPERATOR_STREET:-}
+      - Operator__City=${OPERATOR_CITY:-}
+      - Operator__Phone=${OPERATOR_PHONE:-}
+      - Operator__Email=${OPERATOR_EMAIL:-}
     depends_on:
       - mongo-db
     networks:

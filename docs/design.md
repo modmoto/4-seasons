@@ -74,6 +74,8 @@ Gartenplaner: 2D-Planung, 3D-Begehung, Blüte pro Monat.
 - Der Standardboden auf dem Grundstück ist Rasen. Er ist nicht wählbar.
 - Sträucher und Stauden gibt es als Kreis oder als Freiform-Fläche.
 - **KI-Assistent**: MCP-Server unter `/mcp` (`Adapters.Mcp`). Anmeldung per OAuth beim Identity Provider. Claude und ChatGPT registrieren sich dort selbst (`/connect/register`) und erhalten den gemeinsamen Client `four-seasons-ai`, niemand tippt eine Client ID; eigener Scope `four-seasons-mcp`; das Token gilt nur für `/mcp`. Was die KI anlegt, ist ein Vorschlag. Offen: andere KI-Apps (Client ID Metadata Documents), Fotos je Pflanze.
+- **Impressum und Datenschutz**: `/imprint` und `/privacy`, unten auf jeder Seite verlinkt, ohne Anmeldung lesbar. Die Anschrift kommt aus den Variablen `OPERATOR_…` (Gruppe `operator`), weil das Repo öffentlich ist.
+- **Angemeldet bleiben**: Ohne „Stay signed in“ enthält das ID-Token `session_only`. Die App speichert die Anmeldung dann in `sessionStorage`, sie endet mit dem Tab.
 - **Pflegekalender**: Jede Species bringt Aufgaben mit (`Domain/Care`), der User ändert sie je Pflanze. Abo als iCal unter `/calendar/<token>.ics`, für alle Gärten des Users, ohne Adresse. Google ignoriert laut Nutzerberichten Erinnerungen aus Abos.
 - **Erkennung** ohne KI: Farbe, Vegetationsindex (Infrarot-Luftbild CIR) und Rauigkeit ergeben Bodenbeläge und Bäume (`Domain/Detection`). Läuft beim Anlegen und auf Knopfdruck. Nur ein Vorschlag.
 - **Mein Standort** füllt das Adressfeld aus dem Standort des Geräts. Der User prüft die Hausnummer und legt den Garten an.

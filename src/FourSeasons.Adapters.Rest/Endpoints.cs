@@ -12,6 +12,9 @@ internal static class Endpoints
     {
         var api = app.MapGroup("/api");
 
+        api.MapGet("/operator", (OperatorOptions options) =>
+            options.ToDto() is { } known ? Results.Ok(known) : Results.NotFound());
+
         api.MapGet("/auth-config", (AuthOptions auth) => new AuthConfigDto(auth.Authority,
             auth.ClientId, ["openid", "profile", "email", "roles", auth.Audience, "offline_access"], // a refresh token
             auth.Open));

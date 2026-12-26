@@ -11,6 +11,8 @@ namespace FourSeasons.Web.Services;
 
 public sealed class Api(HttpClient http)
 {
+    public Task<OperatorDto?> OperatorAsync() => http.GetFromJsonAsync<OperatorDto>("api/operator");
+
     public async Task<IReadOnlyList<GardenSummaryDto>> GardensAsync() =>
         await http.GetFromJsonAsync<List<GardenSummaryDto>>("api/gardens/") ?? [];
 

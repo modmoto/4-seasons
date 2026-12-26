@@ -17,6 +17,7 @@ stages:
     displayName: Deploy ${{ parameters.name }}
     condition: ${{ parameters.condition }}
     variables:
+      - group: operator
       - ${{ each group in parameters.groups }}:
         - group: ${{ group }}
       - name: TARGET_FOLDER
@@ -62,6 +63,11 @@ stages:
                       . ./${{ parameters.envFile }}
                       set +a
                       export TAG='$(Build.BuildId)'
+                      export OPERATOR_NAME='$(OPERATOR_NAME)'
+                      export OPERATOR_STREET='$(OPERATOR_STREET)'
+                      export OPERATOR_CITY='$(OPERATOR_CITY)'
+                      export OPERATOR_PHONE='$(OPERATOR_PHONE)'
+                      export OPERATOR_EMAIL='$(OPERATOR_EMAIL)'
                       export DB_SECRET='$(DB_SECRET)'
                       [[ "$DB_SECRET" =~ ^[A-Za-z0-9]+$ ]] || { echo "DB_SECRET must be set, letters and digits only"; exit 1; }
                       docker-compose pull

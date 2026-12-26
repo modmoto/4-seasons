@@ -294,3 +294,12 @@ button.secondary { background: #fff; color: var(--leaf-dark); border: 1px solid 
 .browser .plant-card img { max-height: 22rem; object-fit: cover; }
 .browse-grid .card strong { font-weight: 600; }
 .browse-grid .card span { font-weight: 400; }
+
+/* imprint and privacy */
+#app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+#app > .content { flex: 1 0 auto; width: 100%; }
+.legal-links { display: flex; justify-content: center; gap: .5rem; padding: 0 var(--pad) max(.5rem, env(safe-area-inset-bottom)); }
+.legal-links a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .5rem; color: var(--muted); font-size: .75rem; text-decoration: none; }
+.legal { max-width: 40rem; margin: 0 auto; line-height: 1.5; overflow-wrap: anywhere; }
+.legal a { color: var(--leaf); }
+.operator { margin-bottom: .75rem; font-style: normal; }

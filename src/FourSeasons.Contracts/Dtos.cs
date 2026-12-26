@@ -23,4 +23,7 @@ public sealed record IdeaChange(string? Note = null, string? Name = null, string
 /// <summary><paramref name="Open"/>: the server needs no sign-in.</summary>
 public sealed record AuthConfigDto(string Authority, string ClientId, IReadOnlyList<string> Scopes, bool Open = false);
 
+/// <summary>Who runs the app; Phone may be empty.</summary>
+public sealed record OperatorDto(string Name, string Street, string City, string Phone, string Email);
+
 public sealed record MeDto(string? Name, bool IsAdmin);
